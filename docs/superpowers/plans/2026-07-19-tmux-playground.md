@@ -90,7 +90,7 @@
 
 - [ ] Add browser tests for Learn search/filter and Play split-pane success with local progress readback.
 - [ ] Run browser tests against the built preview and fix any behavioral failures.
-- [ ] Capture desktop and 390×844 screenshots; inspect pixels for overflow, clipping, hierarchy, focus, and simulator readability.
+- [ ] Capture 1440×1000 desktop briefing/error/success screenshots and an 820×900 keyboard-gate screenshot; inspect pixels for overflow, clipping, hierarchy, focus, and simulator readability.
 - [ ] Polish responsive layout, reduced motion, and focus styles based on screenshot findings.
 - [ ] Run `npm test`, `npm run build`, and `npm run test:e2e`; require all to pass.
 - [ ] Verify clean browser console and document final commands in README.

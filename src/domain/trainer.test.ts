@@ -7,6 +7,8 @@ describe('trainer key normalization', () => {
     expect(normalizeKey({ key: 'ArrowLeft', altKey: true })).toBe('M-Left')
     expect(normalizeKey({ key: 'Control', ctrlKey: true })).toBeNull()
     expect(normalizeKey({ key: 'Shift', shiftKey: true })).toBeNull()
+    expect(normalizeKey({ key: 'Tab' })).toBeNull()
+    expect(normalizeKey({ key: 'Tab', shiftKey: true })).toBeNull()
   })
 })
 
@@ -15,6 +17,7 @@ describe('trainer sequence state', () => {
     expect(advanceSequence([], 'C-b', ['C-b', '%'])).toMatchObject({ status: 'armed', entered: ['C-b'] })
     expect(advanceSequence(['C-b'], '%', ['C-b', '%'])).toMatchObject({ status: 'correct' })
     expect(advanceSequence(['C-b'], 'Escape', ['C-b', '%'])).toMatchObject({ status: 'cancelled', entered: [] })
+    expect(advanceSequence([], 'Enter', ['Enter'])).toMatchObject({ status: 'correct', entered: ['Enter'] })
   })
 
   it('rejects a wrong key without mutating the expected result', () => {

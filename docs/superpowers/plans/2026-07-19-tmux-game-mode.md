@@ -190,7 +190,7 @@ Expected: FAIL because the gate does not exist.
 
 - [ ] **Step 3: Add gate markup and CSS**
 
-Render both `.keyboard-gate` and `.play-desktop`. Default to desktop content; inside `@media (max-width: 899px)`, hide `.play-desktop` and show `.keyboard-gate` as a centered dark panel.
+Render both `.keyboard-gate` and `.play-desktop`. Default to desktop content; inside `@media (max-width: 899px)`, hide `.play-desktop` and show `.keyboard-gate` as a centered dark panel. If an active session crosses below 900px, release it into the gate; at 900px restore a clean briefing.
 
 - [ ] **Step 4: Build the active desktop visual system**
 
@@ -222,14 +222,16 @@ The Playwright journey must:
 8. press Enter;
 9. assert next mission and active capture;
 10. complete `Control+b`, `d`;
-11. pause with Escape and resume by click;
-12. exit to briefing;
-13. verify two records in localStorage;
-14. assert zero console errors and failed requests.
+11. exercise Tab/Shift+Tab without recording a miss and restore focus from a tip with Escape;
+12. pause with Escape and resume by click;
+13. exercise reset, explicit exit, and clean re-entry;
+14. verify persisted confidence bands, export, and confirmed reset;
+15. assert the 899/900 release boundary and 1366×768 no-scroll fit;
+16. assert zero console errors and failed requests.
 
 - [ ] **Step 2: Configure desktop projects**
 
-Use `desktop` at 1440×1000 and `keyboard-gate` at 820×900, both Chromium. Remove the iPhone/mobile project and obsolete mobile gameplay assertions.
+Use `desktop` at 1440×1000, `laptop` at 1366×768, and `keyboard-gate` at 820×900, all Chromium. Remove the iPhone/mobile project and obsolete mobile gameplay assertions.
 
 - [ ] **Step 3: Run browser tests and fix only observed product defects**
 
@@ -246,8 +248,12 @@ Commit: `test: cover continuous drill user flow`
 ### Task 6: Visual QA and evidence refresh
 
 **Files:**
-- Replace: `docs/pr-screenshots/desktop-play.png`
-- Replace: `docs/pr-screenshots/desktop-learn-detail.png` only if Learn changed visually.
+- Add: `docs/pr-screenshots/desktop-game-briefing.png`
+- Add: `docs/pr-screenshots/desktop-game-error.png`
+- Add: `docs/pr-screenshots/desktop-game-success.png`
+- Add: `docs/pr-screenshots/laptop-input-ready.png`
+- Add: `docs/pr-screenshots/keyboard-gate.png`
+- Delete: `docs/pr-screenshots/desktop-play.png`
 - Delete: `docs/pr-screenshots/mobile-home.png`
 - Delete: `docs/pr-screenshots/mobile-play-result.png`
 

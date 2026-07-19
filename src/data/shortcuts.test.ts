@@ -1,4 +1,12 @@
 import { shortcuts } from './shortcuts'
+import { normalizeKey } from '../domain/trainer'
+
+function eventForToken(token: string) {
+  if (token === 'C-b') return { key: 'b', ctrlKey: true }
+  if (token === 'Left' || token === 'Right') return { key: `Arrow${token}` }
+  if (token.length === 1) return { key: token, shiftKey: ['%', '"'].includes(token) }
+  throw new Error(`No browser key mapping for playable token: ${token}`)
+}
 
 describe('tmux shortcut catalog', () => {
   it('covers every reference category with unique, useful entries', () => {
@@ -23,6 +31,8 @@ describe('tmux shortcut catalog', () => {
       expect(item.scenario?.success).toBeTruthy()
       expect(item.scenario?.before).toBeTruthy()
       expect(item.scenario?.after).toBeTruthy()
+      const sequence = item.scenario?.keys ?? item.keys
+      expect(sequence.map((token) => normalizeKey(eventForToken(token)))).toEqual(sequence)
     })
   })
 })

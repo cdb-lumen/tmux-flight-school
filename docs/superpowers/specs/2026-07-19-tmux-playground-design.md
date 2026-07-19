@@ -78,11 +78,11 @@ The simulator uses a focused keyboard surface and a deterministic state machine 
 
 ### Keyboard accessibility
 
-- Keyboard capture only activates when the learner explicitly focuses/starts the trainer.
-- Escape releases capture and resets an armed prefix.
-- Visible controls mirror essential actions for touch and assistive technology.
-- Prefix state is announced through an ARIA live region.
-- Browser-reserved combinations are documented and represented with clickable keycaps if direct capture is unreliable.
+- Keyboard capture only activates after the learner explicitly enters drill mode.
+- Escape pauses capture and resets an armed prefix without leaving the drill.
+- Visible controls provide start, next, reset, exit, export, and confirmed-reset alternatives.
+- Mission and key tips open on hover or keyboard focus; Escape closes a focused tip and restores the capture target.
+- Prefix, error, success, and paused states are announced through an ARIA live region.
 
 ## Progress model
 
@@ -118,7 +118,7 @@ The visual metaphor is a tmux flight school/manual:
 - motion communicates pane split, focus movement, and success; reduced-motion settings disable nonessential animation
 - no generic dashboard card wall: composition alternates manual-like editorial copy, keycap rails, blueprint diagrams, and the large simulator stage
 
-Responsive behavior stacks reference/detail content on narrow screens. The trainer remains viewable on mobile but clearly recommends a physical keyboard for live drills.
+Responsive behavior stacks reference/detail content on narrow screens. At widths below 900px, Play replaces the simulator with a physical-keyboard requirement and a route back to Learn; no touch trainer is maintained.
 
 ## Architecture
 
@@ -140,7 +140,6 @@ Responsive behavior stacks reference/detail content on narrow screens. The train
 
 - Production build succeeds.
 - Unit tests prove key normalization/matching, progress aggregation, confidence bands, adaptive weighting, and storage recovery.
-- Browser test proves a learner can enter Play mode, focus the trainer, submit a correct split sequence, see the pane layout change, and receive recorded progress.
-- Browser test proves search/category filtering in Learn mode.
-- Desktop and 390×844 screenshots are inspected for clipping, overlap, hierarchy, focus visibility, and horizontal overflow.
+- Browser tests prove Learn search/detail, Play briefing help, uninterrupted miss/retry/success/Enter-next behavior across two drills, pause/resume/exit, persisted progress, export/reset, and the narrow keyboard gate.
+- Desktop 1440×1000 briefing/error/success screenshots and an 820×900 keyboard-gate screenshot are inspected for clipping, overlap, hierarchy, focus visibility, and horizontal overflow.
 - Browser console is free of uncaught errors during the exercised flows.

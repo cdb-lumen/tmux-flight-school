@@ -14,6 +14,7 @@ export interface Scenario {
   success: string
   before: LayoutKind
   after: LayoutKind
+  keys?: string[]
 }
 
 export interface Shortcut {

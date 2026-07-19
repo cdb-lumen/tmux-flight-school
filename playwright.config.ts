@@ -12,9 +12,11 @@ export default defineConfig({
     command: 'npm run preview -- --host 127.0.0.1 --port 4217',
     url: 'http://127.0.0.1:4217',
     reuseExistingServer: false,
+    timeout: 60_000,
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } } },
-    { name: 'mobile', use: { ...devices['iPhone 13'], browserName: 'chromium', viewport: { width: 390, height: 844 } } },
+    { name: 'laptop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
+    { name: 'keyboard-gate', use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 900 } } },
   ],
 })

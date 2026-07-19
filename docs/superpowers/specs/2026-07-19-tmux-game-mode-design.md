@@ -82,7 +82,9 @@ The trainer keeps the existing pure sequence normalization and advancement logic
 ### Capture lifecycle
 
 - Entering drill mode sets capture active and focuses the capture target.
-- Modifier-only keydown events remain ignored.
+- Modifier-only, `Tab`, and `Shift+Tab` keydown events remain ignored; Tab navigation is never recorded as a miss or prevented.
+- Moving focus to a tip or control keeps the session armed but displays **INPUT READY** instead of claiming to listen.
+- Returning focus to the console resumes delivery without resetting the mission.
 - `Escape` clears any partial sequence, marks capture paused, and keeps the learner in drill mode.
 - Clicking the paused capture target resumes listening.
 - Exiting drill mode is only performed through the explicit Exit drill control.
@@ -143,7 +145,7 @@ Both tips:
 - close on pointer leave, blur, or Escape;
 - do not alter progress or hint scoring merely by being hovered/focused.
 
-The existing Show me action remains available in the briefing and paused states as an explicit hint that may count toward hint usage. Active mode favors lightweight tooltips.
+The existing Show me action remains available in the briefing as an explicit preview. It does not alter hint scoring because attempts and timers begin only after entering active drill mode. Active mode favors lightweight tooltips.
 
 ## Desktop-only behavior
 
@@ -156,7 +158,7 @@ At narrow widths, Play does not render a compressed simulator. It shows a center
 
 Learn may remain responsive and readable, but Play receives no mobile-specific gameplay controls, screenshots, or touch interaction contracts. Desktop Play verification uses Chromium with a keyboard-capable viewport.
 
-The desktop threshold is based on usable layout width rather than user-agent detection. The target threshold is `900px`; widths below it receive the gate.
+The desktop threshold is based on usable layout width rather than user-agent detection. The target threshold is `900px`; widths below it receive the gate. If an active drill crosses below `900px`, Play releases capture and exits the immersive phase before exposing the gate. Returning to `900px` shows a clean briefing rather than silently resuming hidden input.
 
 ## Component boundaries
 
@@ -179,6 +181,8 @@ The desktop threshold is based on usable layout width rather than user-agent det
 ### Keyboard domain
 
 - Continues to normalize browser keys and advance command sequences without React dependencies.
+- Treats Tab navigation as non-command input.
+- Allows a scenario-specific executable sequence when a reference binding represents a range such as `0…9`.
 - Gains no presentation state.
 - Existing modifier-only and Escape contracts remain.
 
