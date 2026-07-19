@@ -69,9 +69,9 @@ The application shell becomes a desktop game surface. The normal hero, footer, r
 The fixed viewport is divided into:
 
 - **Top HUD:** product mark, drill index, streak/confidence summary, capture state, and Exit drill.
-- **Mission rail:** outcome prompt, concise description, and contextual mission tip.
+- **Mission rail:** outcome prompt, concise description, global streak/attempt telemetry, and one contextual Key tip.
 - **Simulator stage:** the dominant before/after tmux workspace.
-- **Input rail:** input tape, capture status, key tip, and success/next control.
+- **Input rail:** input tape, capture status, and success/next control.
 
 The active surface must fit a conventional desktop viewport without page scrolling. The simulator is the visual focal point; progress indicators remain subordinate.
 
@@ -123,29 +123,28 @@ While status is correct:
 
 Enter has no special navigation meaning before success, preserving it for any future tmux command whose actual sequence contains Enter.
 
+### Global streak
+
+The global streak counts consecutive unhinted correct drills across all shortcuts. An incorrect attempt or opening Key tip resets it to zero. A hinted success remains at zero; the next unhinted success starts again at one. The value persists with browser-local progress and appears in active drill telemetry and the Practice Pulse panel.
+
 ## Contextual help
 
-Two compact **TIP** affordances appear in active drill mode.
+One compact **Key tip** affordance appears in active drill mode. It shows the exact key sequence and shortcut mnemonic. Its trigger visibly includes **HOVER / FOCUS** so pointer and keyboard disclosure are discoverable without opening it first.
 
-### Mission tip
+The Key tip:
 
-Explains the visual result the learner should produce, using the current scenario's before/after meaning rather than restating the prompt.
+- opens on pointer hover or keyboard focus;
+- remains reachable by Tab;
+- exposes semantic tooltip text;
+- changes the capture HUD to **INPUT READY** while focused;
+- closes on pointer leave, blur, or Escape;
+- returns focus to the simulator when dismissed with Escape;
+- immediately resets the persisted global streak to zero when opened;
+- marks the current attempt as hinted, so a subsequent correct answer does not start a new streak.
 
-### Key tip
+No separate Mission tip is shown; the mission prompt and success copy already communicate the expected outcome.
 
-Shows the exact key sequence and the shortcut mnemonic.
-
-Both tips:
-
-- open on pointer hover;
-- open on keyboard focus;
-- remain reachable by Tab;
-- expose semantic tooltip text;
-- do not steal simulator capture unless explicitly focused;
-- close on pointer leave, blur, or Escape;
-- do not alter progress or hint scoring merely by being hovered/focused.
-
-The existing Show me action remains available in the briefing as an explicit preview. It does not alter hint scoring because attempts and timers begin only after entering active drill mode. Active mode favors lightweight tooltips.
+The existing Show me action remains available in the briefing as an explicit preview. It does not alter hint scoring because attempts and timers begin only after entering active drill mode.
 
 ## Desktop-only behavior
 
@@ -218,7 +217,9 @@ Add observable regressions proving:
 - Clicking Next has the same behavior.
 - Escape pauses capture without exiting the immersive layout.
 - Exiting returns to the briefing/application shell.
-- Mission and key tips appear on hover and keyboard focus.
+- Key tip appears on hover and keyboard focus, fires hint scoring once per disclosure, and Mission tip remains absent.
+- Every playable drill declares distinct, action-specific before/after visual state; Learn cards/details and Play render the same scenario metadata.
+- Session chooser, window count/selection/rename, pane split/focus/zoom/closure, and copy/history/search primitives expose truthful accessible labels.
 - Narrow viewport state presents the physical-keyboard gate rather than the simulator.
 
 ### Browser tests

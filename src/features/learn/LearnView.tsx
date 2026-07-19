@@ -5,6 +5,25 @@ import { KeySequence, ShortcutCommand } from '../../components/KeySequence'
 import { categories, shortcuts } from '../../data/shortcuts'
 import type { Category, Difficulty, Shortcut } from '../../domain/types'
 
+function MemoryCue({ shortcut }: { shortcut: Shortcut }) {
+  const key = shortcut.keys.at(-1) ?? ''
+  const keyLabel = key.length <= 8 ? key.toUpperCase() : 'CLI'
+  const word = shortcut.mnemonic.match(/^([a-z]) for ([a-z]+)\.$/i)
+
+  return (
+    <span className="memory-cue" aria-label={`Memory cue: ${shortcut.mnemonic}`}>
+      <span className="memory-cue__tag" aria-hidden="true">Memo</span>
+      <span className="memory-cue__key" aria-hidden="true">{keyLabel}</span>
+      <span className="memory-cue__line" aria-hidden="true" />
+      {word ? (
+        <span className="memory-cue__word" aria-hidden="true"><strong>{word[1].toUpperCase()}</strong>{word[2].slice(1).toUpperCase()}</span>
+      ) : (
+        <span className="memory-cue__text" aria-hidden="true">{shortcut.mnemonic}</span>
+      )}
+    </span>
+  )
+}
+
 export function LearnView() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<'all' | Category>('all')
@@ -50,9 +69,10 @@ export function LearnView() {
           {filtered.map((shortcut, index) => (
             <button className="shortcut-card" aria-label={shortcut.title} key={shortcut.id} onClick={() => setSelected(shortcut)}>
               <div className="card-index">{String(index + 1).padStart(2, '0')} <span>{shortcut.category}</span></div>
-              <BlueprintDiagram layout={shortcut.scenario?.after ?? shortcut.scenario?.before ?? (shortcut.category === 'panes' ? 'vertical' : 'single')} />
+              <BlueprintDiagram layout={shortcut.scenario?.after ?? shortcut.scenario?.before ?? (shortcut.category === 'panes' ? 'vertical' : 'single')} visual={shortcut.scenario?.afterVisual} />
               <div className="card-copy"><h3>{shortcut.title}</h3><p>{shortcut.description}</p></div>
               <KeySequence keys={shortcut.keys} compact />
+              <MemoryCue shortcut={shortcut} />
               <span className="card-link">Inspect move <span aria-hidden="true">↗</span></span>
             </button>
           ))}
@@ -69,9 +89,9 @@ export function LearnView() {
             <h2>{selected.title}</h2>
             <p className="detail-lede">{selected.description}</p>
             <div className="detail-visuals">
-              <div><span>Before</span><BlueprintDiagram layout={selected.scenario?.before ?? 'single'} size="large" /></div>
+              <div><span>Before</span><BlueprintDiagram layout={selected.scenario?.before ?? 'single'} size="large" visual={selected.scenario?.beforeVisual} /></div>
               <div className="diagram-arrow" aria-hidden="true">→</div>
-              <div><span>After</span><BlueprintDiagram layout={selected.scenario?.after ?? selected.scenario?.before ?? 'single'} size="large" active /></div>
+              <div><span>After</span><BlueprintDiagram layout={selected.scenario?.after ?? selected.scenario?.before ?? 'single'} size="large" active visual={selected.scenario?.afterVisual} /></div>
             </div>
             <div className="detail-foot"><div><span>Input sequence</span><KeySequence keys={selected.keys} /></div><div><span>Memory hook</span><p>{selected.mnemonic}</p></div></div>
             <ShortcutCommand shortcut={selected} />

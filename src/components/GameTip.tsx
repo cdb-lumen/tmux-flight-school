@@ -1,31 +1,45 @@
-import { type PropsWithChildren, useId, useState } from 'react'
+import { type PropsWithChildren, useId, useRef, useState } from 'react'
 
 interface GameTipProps extends PropsWithChildren {
   label: string
+  interactionHint?: string
   onDismiss?: () => void
+  onOpen?: () => void
 }
 
-export function GameTip({ label, onDismiss, children }: GameTipProps) {
+export function GameTip({ label, interactionHint, onDismiss, onOpen, children }: GameTipProps) {
   const [open, setOpen] = useState(false)
+  const openRef = useRef(false)
   const id = useId()
+  const show = () => {
+    if (openRef.current) return
+    openRef.current = true
+    setOpen(true)
+    onOpen?.()
+  }
+  const hide = () => {
+    openRef.current = false
+    setOpen(false)
+  }
 
   return (
-    <span className="game-tip" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span className="game-tip" onMouseEnter={show} onMouseLeave={hide}>
       <button
         type="button"
         className="game-tip__trigger"
         aria-label={label}
         aria-describedby={open ? id : undefined}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onFocus={show}
+        onBlur={hide}
         onKeyDown={(event) => {
           if (event.key !== 'Escape') return
           event.preventDefault()
-          setOpen(false)
+          hide()
           onDismiss?.()
         }}
       >
-        {label}
+        <span className="game-tip__label">{label}</span>
+        {interactionHint && <span className="game-tip__hint" aria-hidden="true">{interactionHint}</span>}
       </button>
       {open && <span id={id} role="tooltip" className="game-tip__panel">{children}</span>}
     </span>

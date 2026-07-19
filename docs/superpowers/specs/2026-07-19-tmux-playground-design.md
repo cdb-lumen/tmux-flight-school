@@ -57,10 +57,10 @@ The simulator uses a focused keyboard surface and a deterministic state machine 
 2. A prompt describes the intended result without initially revealing the keys.
 3. The learner enters the real tmux sequence.
 4. The UI displays prefix-armed state and the keys received.
-5. A correct sequence animates the workspace to the target pane/window/session state and records success plus response time.
-6. A wrong sequence records a miss and offers retry; it does not mutate the workspace.
-7. `Show me` reveals the sequence and records a hint.
-8. `Try again` restores the deterministic starting state.
+5. A correct sequence animates the workspace to the target pane/window/session/history state and records success plus response time.
+6. A wrong sequence records a miss and keeps capture active for immediate retry.
+7. `Show me` previews the sequence before active practice without changing progress.
+8. `Reset mission` restores the deterministic starting state and capture.
 9. `Next drill` advances to another playable shortcut, preferring weak or stale items when history exists.
 
 ### Initial playable scenarios
@@ -94,7 +94,8 @@ Each shortcut stores an aggregate record:
 - hints
 - total response time
 - last practiced timestamp
-- current streak
+- per-shortcut current streak
+- global consecutive unhinted-drill streak
 
 Derived confidence combines accuracy, hint use, speed, and recency. It maps into three readable states:
 
