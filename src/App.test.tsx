@@ -6,5 +6,6 @@ describe('application shell', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: /tmux, understood/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /learn/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('16 guided drills')).toBeInTheDocument()
   })
 })

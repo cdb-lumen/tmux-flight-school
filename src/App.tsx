@@ -1,6 +1,7 @@
 import { BookOpen, Braces, Play, TerminalSquare } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { createProgressRepository } from './data/progressRepository'
+import { shortcuts } from './data/shortcuts'
 import { LearnView } from './features/learn/LearnView'
 import { PlayView } from './features/play/PlayView'
 import { PracticePulse } from './features/progress/PracticePulse'
@@ -43,7 +44,7 @@ export function App() {
             <div className="schematic-note schematic-note--b"><b>02</b><span>command</span><strong>%</strong></div>
             <svg viewBox="0 0 700 420" preserveAspectRatio="none"><path d="M95 95 C190 95 150 145 250 145"/><path d="M610 315 C520 315 540 220 465 220"/></svg>
           </div>
-          <div className="hero-index"><span>36 commands plotted</span><span>12 guided drills</span><span>progress stays local</span></div>
+          <div className="hero-index"><span>{shortcuts.length} commands plotted</span><span>{shortcuts.filter((shortcut) => shortcut.scenario).length} guided drills</span><span>progress stays local</span></div>
         </section>
 
         {mode === 'learn' ? <LearnView /> : <PlayView repository={repository} onProgress={() => setRevision((value) => value + 1)} />}

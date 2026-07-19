@@ -24,7 +24,8 @@ const keyNames: Record<string, string> = {
   ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', ' ': 'Space',
 }
 
-export function normalizeKey(event: KeyboardLike): string {
+export function normalizeKey(event: KeyboardLike): string | null {
+  if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return null
   if (event.key === 'Escape') return 'Escape'
   const key = keyNames[event.key] ?? (event.key.length === 1 ? event.key : event.key)
   if (event.ctrlKey) return `C-${key.toLowerCase()}`

@@ -5,6 +5,8 @@ describe('trainer key normalization', () => {
     expect(normalizeKey({ key: 'b', ctrlKey: true })).toBe('C-b')
     expect(normalizeKey({ key: '%', shiftKey: true })).toBe('%')
     expect(normalizeKey({ key: 'ArrowLeft', altKey: true })).toBe('M-Left')
+    expect(normalizeKey({ key: 'Control', ctrlKey: true })).toBeNull()
+    expect(normalizeKey({ key: 'Shift', shiftKey: true })).toBeNull()
   })
 })
 

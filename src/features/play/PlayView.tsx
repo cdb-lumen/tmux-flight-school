@@ -33,8 +33,9 @@ export function PlayView({ repository, onProgress }: { repository: ProgressRepos
 
   const handleKey = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!capturing || status === 'correct') return
-    event.preventDefault()
     const token = normalizeKey(event)
+    if (!token) return
+    event.preventDefault()
     const result = advanceSequence(entered, token, drill.keys)
     setEntered(result.entered)
     if (result.status === 'cancelled') { setStatus('idle'); setCapturing(false); return }
