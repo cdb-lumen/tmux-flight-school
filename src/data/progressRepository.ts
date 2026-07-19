@@ -8,7 +8,7 @@ interface StorageLike {
   removeItem(key: string): void
 }
 
-const empty = (): ProgressDocument => ({ version: 1, records: {} })
+const empty = (): ProgressDocument => ({ version: 1, records: {}, globalStreak: 0 })
 
 export function createProgressRepository(storage: StorageLike) {
   const load = (): ProgressDocument => {
@@ -17,7 +17,10 @@ export function createProgressRepository(storage: StorageLike) {
       if (!raw) return empty()
       const value = JSON.parse(raw) as ProgressDocument
       if (value.version !== 1 || !value.records || typeof value.records !== 'object') return empty()
-      return value
+      return {
+        ...value,
+        globalStreak: Number.isInteger(value.globalStreak) && value.globalStreak >= 0 ? value.globalStreak : 0,
+      }
     } catch {
       return empty()
     }
@@ -28,6 +31,19 @@ export function createProgressRepository(storage: StorageLike) {
     saveRecord(record: PracticeRecord) {
       const document = load()
       document.records[record.shortcutId] = record
+      storage.setItem(STORAGE_KEY, JSON.stringify(document))
+    },
+    saveAttempt(record: PracticeRecord, extendsStreak: boolean) {
+      const document = load()
+      document.records[record.shortcutId] = record
+      document.globalStreak = extendsStreak ? document.globalStreak + 1 : 0
+      storage.setItem(STORAGE_KEY, JSON.stringify(document))
+    },
+    breakStreak(shortcutId: string) {
+      const document = load()
+      document.globalStreak = 0
+      const record = document.records[shortcutId]
+      if (record) document.records[shortcutId] = { ...record, streak: 0 }
       storage.setItem(STORAGE_KEY, JSON.stringify(document))
     },
     export() { return JSON.stringify(load(), null, 2) },

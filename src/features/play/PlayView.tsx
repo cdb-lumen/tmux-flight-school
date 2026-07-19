@@ -58,12 +58,12 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     return () => query.removeEventListener('change', onChange)
   }, [active, onActiveChange])
 
-  const resetDrill = (next = drill, keepCapture = active) => {
+  const resetDrill = (next = drill, keepCapture = active, clearHint = true) => {
     setDrill(next)
     setEntered([])
     setStatus('idle')
     setCapturing(keepCapture)
-    setHinted(false)
+    if (clearHint) setHinted(false)
     setLayout(next.scenario!.before)
     startedAt.current = Date.now()
     if (keepCapture) focusCapture()
@@ -71,7 +71,15 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
 
   const save = (correct: boolean) => {
     const existing = repository.load().records[drill.id] ?? emptyRecord(drill.id)
-    repository.saveRecord(recordAttempt(existing, { correct, hinted, responseMs: Date.now() - startedAt.current }))
+    const record = recordAttempt(existing, { correct, hinted, responseMs: Date.now() - startedAt.current })
+    repository.saveAttempt(record, correct && !hinted)
+    onProgress()
+  }
+
+  const useHint = () => {
+    if (hinted) return
+    setHinted(true)
+    repository.breakStreak(drill.id)
     onProgress()
   }
 
@@ -133,7 +141,9 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     setStatus('armed')
   }
 
-  const currentRecord = repository.load().records[drill.id]
+  const progress = repository.load()
+  const currentRecord = progress.records[drill.id]
+  const visual = status === 'correct' ? drill.scenario!.afterVisual : drill.scenario!.beforeVisual
   const statusCopy = !capturing
     ? 'Capture paused — click the console to resume.'
     : !focused
@@ -174,7 +184,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
               <span className="mission-label">First mission</span>
               <h3>{drill.scenario!.prompt}</h3>
               <p>{drill.description}</p>
-              <BlueprintDiagram layout={drill.scenario!.before} size="large" />
+              <BlueprintDiagram layout={drill.scenario!.before} size="large" visual={drill.scenario!.beforeVisual} />
             </div>
           </div>
         ) : (
@@ -185,19 +195,18 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
               <h2 id="play-title">{drill.scenario!.prompt}</h2>
               <p>{drill.description}</p>
               <div className="game-tip-row">
-                <GameTip label="Mission tip" onDismiss={focusCapture}>Expected result: {drill.scenario!.success}</GameTip>
-                <GameTip label="Key tip" onDismiss={focusCapture}>Keys: {practiceKeys(drill).join(' then ')}. {drill.mnemonic}</GameTip>
+                <GameTip key={drill.id} label="Key tip" interactionHint="Hover / focus" onDismiss={focusCapture} onOpen={useHint}>Keys: {practiceKeys(drill).join(' then ')}. {drill.mnemonic}</GameTip>
               </div>
               <div className="game-telemetry" aria-label="Drill telemetry">
-                <span><b>{currentRecord?.streak ?? 0}</b> streak</span>
+                <span aria-label="Global streak"><b>{progress.globalStreak}</b> global streak</span>
                 <span><b>{currentRecord?.attempts ?? 0}</b> attempts</span>
               </div>
             </aside>
 
             <div className="game-stage">
               <div className="stage-label"><span>VISUAL WORKSPACE</span><span>{!capturing ? 'INPUT PAUSED' : focused ? 'INPUT LOCKED' : 'INPUT READY'}</span></div>
-              <div className="game-workspace" aria-label="Simulated tmux workspace" data-panes={layout === 'vertical' || layout === 'horizontal' || layout === 'focus-left' || layout === 'focus-right' ? '2' : '1'}>
-                <BlueprintDiagram layout={layout} size="large" active={status === 'correct'} />
+              <div className="game-workspace" aria-label="Simulated tmux workspace" data-panes={layout === 'three-panes' ? '3' : layout === 'vertical' || layout === 'horizontal' || layout === 'focus-left' || layout === 'focus-right' ? '2' : '1'}>
+                <BlueprintDiagram layout={layout} size="large" active={status === 'correct'} visual={visual} />
               </div>
 
               <div className="game-controls">
@@ -227,7 +236,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
                 {status === 'correct' ? (
                   <button className="button button--primary" onClick={advanceToNext}><Shuffle size={17} /> Next drill <kbd>Enter</kbd></button>
                 ) : (
-                  <button className="text-button" onClick={() => resetDrill(drill, true)}><RotateCcw size={15} /> Reset mission</button>
+                  <button className="text-button" onClick={() => resetDrill(drill, true, false)}><RotateCcw size={15} /> Reset mission</button>
                 )}
               </div>
             </div>

@@ -1,6 +1,15 @@
 export type Category = 'essentials' | 'sessions' | 'windows' | 'panes' | 'copy' | 'commands'
 export type Difficulty = 'beginner' | 'advanced'
-export type LayoutKind = 'single' | 'vertical' | 'horizontal' | 'focus-left' | 'focus-right' | 'windows' | 'detached' | 'copy'
+export type LayoutKind = 'single' | 'vertical' | 'horizontal' | 'three-panes' | 'focus-left' | 'focus-right' | 'windows' | 'session-chooser' | 'detached' | 'copy'
+
+export interface ScenarioVisual {
+  activeWindow?: 0 | 1 | 2
+  windowCount?: 1 | 2 | 3
+  windowState?: 'renaming' | 'direct-jump'
+  activePane?: 1 | 2 | 3
+  paneState?: 'zoomed' | 'closed' | 'cycled'
+  copyState?: 'history' | 'search'
+}
 
 export interface KeyStroke {
   key: string
@@ -15,6 +24,8 @@ export interface Scenario {
   before: LayoutKind
   after: LayoutKind
   keys?: string[]
+  beforeVisual?: ScenarioVisual
+  afterVisual?: ScenarioVisual
 }
 
 export interface Shortcut {
@@ -43,6 +54,7 @@ export interface PracticeRecord {
 export interface ProgressDocument {
   version: 1
   records: Record<string, PracticeRecord>
+  globalStreak: number
 }
 
 export type ConfidenceBand = 'mastered' | 'learning' | 'needs-work'

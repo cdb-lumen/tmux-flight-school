@@ -16,7 +16,7 @@ export function recordAttempt(record: PracticeRecord, attempt: Attempt): Practic
     hints: record.hints + (attempt.hinted ? 1 : 0),
     totalResponseMs: record.totalResponseMs + attempt.responseMs,
     lastPracticedAt: attempt.now ?? Date.now(),
-    streak: attempt.correct ? record.streak + 1 : 0,
+    streak: attempt.correct && !attempt.hinted ? record.streak + 1 : 0,
   }
 }
 

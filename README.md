@@ -6,7 +6,7 @@ A web-only visual tmux cheatsheet and desktop keyboard-practice game. It include
 
 ### Learn
 
-Search and filter the complete shortcut catalog, then open a binding for its key sequence, mnemonic, and before/after tmux diagram.
+Search and filter the complete shortcut catalog. Every card pairs the key sequence with a compact visual memory cue—such as `D` → **DETACH**—and opens into a full mnemonic plus before/after tmux diagram.
 
 ### Play
 
@@ -14,9 +14,9 @@ Play opens with a mission briefing. **Enter drill mode** replaces the normal pag
 
 - Press the real tmux sequence inside the focused simulator.
 - A miss records immediately and keeps capture active for the retry.
-- A correct answer transforms the workspace; press `Enter` or click **Next drill** to continue without recapturing.
+- A correct answer transforms the workspace with an action-specific result: session chooser, window count/selection/rename prompt, pane focus/split/zoom/closure, or terminal scrollback/search state. Press `Enter` or click **Next drill** to continue without recapturing.
 - Press `Escape` to pause capture. Click the console to resume.
-- Hover or focus **Mission tip** and **Key tip** for contextual help. Use `Shift+Tab` to reach them without recording a miss; the HUD changes to **INPUT READY** while focus is outside the console. Press `Escape` from a focused tip to return to the simulator.
+- Hover or focus **Key tip** for the key sequence and mnemonic. Opening it immediately breaks the global streak; `Shift+Tab` reaches it without recording a miss, and `Escape` returns focus to the simulator.
 - Use **Exit drill** to return to the Play briefing.
 
 Play requires a physical keyboard. Below 900px the simulator is replaced by a keyboard-required gate with a route back to Learn; no touch trainer is maintained.
@@ -46,4 +46,4 @@ npx playwright install chromium
 
 ## Progress data
 
-Practice attempts are stored in `localStorage` under `tmux-flight-school.progress`. The Practice pulse panel groups practiced shortcuts into Mastered, Learning, and Needs work. It can export a versioned JSON backup or reset the local log after confirmation.
+Practice attempts are stored in `localStorage` under `tmux-flight-school.progress`. The Practice pulse panel shows the global consecutive-drill streak and groups practiced shortcuts into Mastered, Learning, and Needs work. Misses and opening Key tip reset the global streak. The panel can export a versioned JSON backup or reset the local log after confirmation.

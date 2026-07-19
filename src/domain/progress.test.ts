@@ -15,6 +15,11 @@ describe('practice progress', () => {
     expect(miss).toMatchObject({ attempts: 2, successes: 1, misses: 1, hints: 1, streak: 0 })
   })
 
+  it('breaks a shortcut streak when a correct answer used a hint', () => {
+    const hinted = recordAttempt({ ...base, streak: 3 }, { correct: true, hinted: true, responseMs: 1200, now: 100 })
+    expect(hinted).toMatchObject({ attempts: 1, successes: 1, hints: 1, streak: 0 })
+  })
+
   it('maps accuracy, hints, speed, and recency into readable confidence', () => {
     const strong = { ...base, attempts: 6, successes: 6, totalResponseMs: 6000, lastPracticedAt: Date.now(), streak: 6 }
     expect(confidenceScore(strong)).toBeGreaterThanOrEqual(75)
@@ -29,7 +34,15 @@ describe('practice progress', () => {
 })
 
 describe('local progress repository', () => {
-  it('recovers from malformed data and supports save, export, and reset', () => {
+  it('preserves records while migrating legacy progress without a global streak', () => {
+    const storage = localStorage
+    storage.setItem('tmux-flight-school.progress', JSON.stringify({ version: 1, records: { 'split-vertical': base } }))
+    const document = createProgressRepository(storage).load()
+    expect(document.globalStreak).toBe(0)
+    expect(document.records['split-vertical']).toEqual(base)
+  })
+
+  it('recovers from malformed storage and supports export and reset', () => {
     const storage = new Map<string, string>([['tmux-flight-school.progress', '{bad json']])
     const adapter = {
       getItem: (key: string) => storage.get(key) ?? null,
@@ -38,7 +51,16 @@ describe('local progress repository', () => {
     }
     const repository = createProgressRepository(adapter)
     expect(repository.load().records).toEqual({})
-    repository.saveRecord({ ...base, attempts: 1 })
+    expect(repository.load().globalStreak).toBe(0)
+    repository.saveAttempt({ ...base, attempts: 1, successes: 1, streak: 1 }, true)
+    expect(repository.load()).toMatchObject({ globalStreak: 1, records: { 'split-vertical': { streak: 1 } } })
+    repository.saveAttempt({ ...base, shortcutId: 'detach', attempts: 1, successes: 1, streak: 1 }, true)
+    expect(repository.load().globalStreak).toBe(2)
+    repository.saveAttempt({ ...base, shortcutId: 'detach', attempts: 2, successes: 1, misses: 1 }, false)
+    expect(repository.load().globalStreak).toBe(0)
+    repository.saveAttempt({ ...base, attempts: 2, successes: 2, streak: 2 }, true)
+    repository.breakStreak('split-vertical')
+    expect(repository.load()).toMatchObject({ globalStreak: 0, records: { 'split-vertical': { streak: 0 } } })
     expect(JSON.parse(repository.export()).version).toBe(1)
     repository.reset()
     expect(repository.load().records).toEqual({})
