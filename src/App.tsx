@@ -1,20 +1,56 @@
-import { useState } from 'react'
+import { BookOpen, Braces, Play, TerminalSquare } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { createProgressRepository } from './data/progressRepository'
+import { LearnView } from './features/learn/LearnView'
+import { PlayView } from './features/play/PlayView'
+import { PracticePulse } from './features/progress/PracticePulse'
 
 export function App() {
   const [mode, setMode] = useState<'learn' | 'play'>('learn')
+  const [revision, setRevision] = useState(0)
+  const repository = useMemo(() => createProgressRepository(localStorage), [])
+  const resetProgress = () => {
+    if (window.confirm('Reset all local practice history?')) { repository.reset(); setRevision((value) => value + 1) }
+  }
+
   return (
-    <main>
-      <header>
-        <p>TMUX FLIGHT SCHOOL / FIELD MANUAL 01</p>
-        <nav aria-label="Primary">
-          <button aria-pressed={mode === 'learn'} onClick={() => setMode('learn')}>Learn</button>
-          <button aria-pressed={mode === 'play'} onClick={() => setMode('play')}>Play</button>
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <header className="site-header">
+        <a className="wordmark" href="#top" aria-label="Tmux Flight School home"><span><TerminalSquare size={20} /></span><strong>TMUX<br />FLIGHT SCHOOL</strong></a>
+        <nav className="mode-switch" aria-label="Primary">
+          <button aria-pressed={mode === 'learn'} onClick={() => setMode('learn')}><BookOpen size={17} /> Learn</button>
+          <button aria-pressed={mode === 'play'} onClick={() => setMode('play')}><Play size={17} /> Play</button>
         </nav>
+        <div className="header-note"><span>WEB SIMULATOR</span><b>NO INSTALL</b></div>
       </header>
-      <section>
-        <h1>tmux, understood.</h1>
-        <p>See the layout. Press the keys. Build the reflex.</p>
-      </section>
-    </main>
+
+      <main id="main-content">
+        <section className="hero" id="top">
+          <div className="hero-copy">
+            <span className="eyebrow"><Braces size={16} /> FIELD MANUAL / REV. 01</span>
+            <h1 aria-label="tmux, understood.">tmux,<br /><em>understood.</em></h1>
+            <p>Stop memorizing cryptic keys. See the move, press the real sequence, and build terminal muscle memory.</p>
+            <button className="button button--primary hero-cta" onClick={() => setMode('play')}><Play size={18} fill="currentColor" /> Start a live drill</button>
+          </div>
+          <div className="hero-schematic" aria-hidden="true">
+            <div className="schematic-note schematic-note--a"><b>01</b><span>prefix</span><strong>Ctrl + b</strong></div>
+            <div className="schematic-terminal">
+              <div className="schematic-top"><span /><span /><span /><b>work:editor</b></div>
+              <div className="schematic-panes"><div><code>$ vim app.ts</code><span>pane 1</span></div><div><code>$ npm test</code><span>pane 2 / active</span></div></div>
+              <div className="schematic-status"><strong>[work]</strong><span>0:server</span><span>1:editor*</span><time>09:41</time></div>
+            </div>
+            <div className="schematic-note schematic-note--b"><b>02</b><span>command</span><strong>%</strong></div>
+            <svg viewBox="0 0 700 420" preserveAspectRatio="none"><path d="M95 95 C190 95 150 145 250 145"/><path d="M610 315 C520 315 540 220 465 220"/></svg>
+          </div>
+          <div className="hero-index"><span>36 commands plotted</span><span>12 guided drills</span><span>progress stays local</span></div>
+        </section>
+
+        {mode === 'learn' ? <LearnView /> : <PlayView repository={repository} onProgress={() => setRevision((value) => value + 1)} />}
+        <PracticePulse repository={repository} revision={revision} onReset={resetProgress} />
+      </main>
+
+      <footer><span>TMUX FLIGHT SCHOOL / BROWSER TRAINING GROUND</span><span>Built for deliberate practice — no shell attached.</span></footer>
+    </div>
   )
 }
