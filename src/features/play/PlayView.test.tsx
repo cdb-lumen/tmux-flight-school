@@ -222,8 +222,9 @@ describe('Play view mixed-input game loop', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/command ready.*press Enter/i)
     fireEvent.keyDown(target, { key: 'Enter' })
 
-    expect(screen.getByRole('img')).toHaveAccessibleName('copy mode active, terminal history search prompt open')
-    expect(screen.getByText(/Search backward:/)).toBeInTheDocument()
+    expect(screen.getByRole('img')).toHaveAccessibleName('copy mode active, backward search matched build in terminal history')
+    expect(screen.getByText('build complete')).toHaveClass('history-match')
+    expect(screen.queryByText(/Search backward:/)).not.toBeInTheDocument()
     expect(progressRecord('search-copy')).toMatchObject({ attempts: 1, successes: 1, misses: 0 })
   })
 })

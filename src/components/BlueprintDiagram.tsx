@@ -138,6 +138,7 @@ function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
   }
   if (layout === 'copy') {
     if (visual.copyState === 'search') return 'copy mode active, terminal history search prompt open'
+    if (visual.copyState === 'search-result') return 'copy mode active, backward search matched build in terminal history'
     if (visual.copyState === 'selection') return 'copy mode active, terminal selection highlighted'
     return 'copy mode active, terminal history visible'
   }
@@ -147,7 +148,7 @@ function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
   else if (visual.paneState === 'closed') state = 'pane 2 closed, pane 1 fills the window'
   else if (visual.paneState === 'last') state += `, last pane changed from 2 to ${visual.activePane ?? 3}`
   else if (visual.paneState === 'numbered') state = `three panes, pane numbers visible, pane ${visual.activePane ?? 1} focused`
-  else if (visual.paneState === 'layout-cycled') state = 'three panes, tiled pane layout selected'
+  else if (visual.paneState === 'layout-cycled') state = 'three panes, tiled layout with panes 1 and 2 above pane 3'
   else if (visual.paneState === 'resized') state = `two panes resized from 50/50 to 65/35, pane ${visual.activePane ?? 1} focused`
   else if (layout === 'three-panes') state = visual.paneState === 'cycled'
     ? `three panes, focus cycled from pane 1 to pane ${visual.activePane ?? 2}`
@@ -200,7 +201,7 @@ function ShellTranscript({ visual }: { visual: ScenarioVisual }) {
 
 function CommandStatus({ state }: { state: NonNullable<ScenarioVisual['commandState']> }) {
   if (state === 'prompt-open') {
-    return <div className="command-status command-status--prompt"><span>:</span><strong>: new-window</strong></div>
+    return <div className="command-status command-status--prompt"><span>:</span><strong aria-label="empty command input">&nbsp;</strong></div>
   }
   if (state === 'messages') {
     return (
@@ -291,9 +292,11 @@ function HistoryWorkspace({ copyState }: { copyState: ScenarioVisual['copyState'
         <span>$ npm test</span>
         <span>16 tests passed</span>
         <span>$ npm run build</span>
-        <strong>build complete</strong>
+        <strong className={copyState === 'search-result' ? 'history-match' : undefined}>build complete</strong>
         <span>$ git status --short</span>
-        <mark className={copyState === 'selection' ? 'terminal-selection' : undefined}>working tree clean</mark>
+        {copyState === 'selection'
+          ? <mark className="terminal-selection">working tree clean</mark>
+          : <span>working tree clean</span>}
       </div>
       {copyState === 'search' && <div className="copy-search"><span>Search backward:</span><b>build_</b></div>}
       {copyState === 'selection' && <OperationMarker>SELECTED</OperationMarker>}
@@ -328,6 +331,7 @@ export function BlueprintDiagram({ layout, size = 'small', active = false, visua
     'pane-grid',
     `pane-grid--${base}`,
     visual.paneState === 'resized' && visual.paneRatio === '65-35' ? 'pane-grid--resized' : '',
+    visual.paneState === 'layout-cycled' ? 'pane-grid--layout-cycled' : '',
   ].filter(Boolean).join(' ')
 
   return (

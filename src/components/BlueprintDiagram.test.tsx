@@ -49,7 +49,7 @@ const observableStates = [
     layout: 'single',
     visual: { commandState: 'prompt-open' },
     label: 'one active pane, tmux command prompt open',
-    marker: ': new-window',
+    marker: ':',
   },
   {
     name: 'config reloaded',
@@ -139,7 +139,7 @@ const observableStates = [
     name: 'pane layout cycled',
     layout: 'three-panes',
     visual: { activePane: 1, paneState: 'layout-cycled' },
-    label: 'three panes, tiled pane layout selected',
+    label: 'three panes, tiled layout with panes 1 and 2 above pane 3',
     marker: 'LAYOUT: TILED',
   },
   {
@@ -177,6 +177,14 @@ it.each(observableStates)('renders $name', ({ layout, visual, label, marker }) =
 
   expect(screen.getByRole('img')).toHaveAccessibleName(label)
   expect(screen.getByText(marker)).toBeInTheDocument()
+})
+
+it('opens an empty tmux command prompt without fabricating command text', () => {
+  render(<BlueprintDiagram layout="single" visual={{ commandState: 'prompt-open' }} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('one active pane, tmux command prompt open')
+  expect(screen.getByText(':')).toBeInTheDocument()
+  expect(screen.queryByText(/new-window/i)).not.toBeInTheDocument()
 })
 
 it('renders the selected tmux window as part of the workspace state', () => {
@@ -232,6 +240,15 @@ it('renders terminal scrollback and its active search prompt', () => {
   rerender(<BlueprintDiagram layout="copy" visual={{ copyState: 'search' }} />)
   expect(screen.getByRole('img')).toHaveAccessibleName('copy mode active, terminal history search prompt open')
   expect(screen.getByText(/Search backward:/)).toBeInTheDocument()
+})
+
+it('renders a completed backward search with the prompt closed', () => {
+  render(<BlueprintDiagram layout="copy" visual={{ copyState: 'search-result' }} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('copy mode active, backward search matched build in terminal history')
+  expect(screen.getByText('build complete')).toHaveClass('history-match')
+  expect(screen.getByText('working tree clean').closest('mark')).toBeNull()
+  expect(screen.queryByText(/Search backward:/)).not.toBeInTheDocument()
 })
 
 it('renders pasted text at a normal terminal prompt outside copy mode', () => {
@@ -364,7 +381,7 @@ it.each([
   ['cycled', 3, 2, 'three panes, focus cycled from pane 1 to pane 2', '→ NEXT →'],
   ['last', 1, 3, 'three panes, last pane changed from 2 to 3', 'LAST PANE'],
   ['numbered', 3, 1, 'three panes, pane numbers visible, pane 1 focused', 'SELECT PANE'],
-  ['layout-cycled', 3, 1, 'three panes, tiled pane layout selected', 'LAYOUT: TILED'],
+  ['layout-cycled', 3, 1, 'three panes, tiled layout with panes 1 and 2 above pane 3', 'LAYOUT: TILED'],
 ] as const)('canonicalizes the three-pane %s outcome', (paneState, inputPane, expectedPane, label, marker) => {
   const { container } = render(<BlueprintDiagram layout="three-panes" visual={{ paneState, activePane: inputPane }} />)
 

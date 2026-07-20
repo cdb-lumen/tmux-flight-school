@@ -14,7 +14,7 @@ export interface ScenarioVisual {
   activePane?: 1 | 2 | 3
   paneState?: 'zoomed' | 'closed' | 'cycled' | 'last' | 'numbered' | 'layout-cycled' | 'resized'
   paneRatio?: '50-50' | '65-35'
-  copyState?: 'history' | 'search' | 'selection' | 'pasted' | 'copied'
+  copyState?: 'history' | 'search' | 'search-result' | 'selection' | 'pasted' | 'copied'
 }
 
 export interface KeyStroke {

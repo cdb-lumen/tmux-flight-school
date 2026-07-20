@@ -37,11 +37,11 @@ const expectedVisualLabels = {
   'zoom-pane': { before: 'two panes split left and right', after: 'pane 2 zoomed to fill the window' },
   'close-pane': { before: 'two panes split left and right', after: 'pane 2 closed, pane 1 fills the window' },
   'break-pane': { before: 'two panes split left and right', after: '2 tmux windows, window 1 selected, pane promoted to new window' },
-  layouts: { before: 'three panes, pane 1 focused', after: 'three panes, tiled pane layout selected' },
+  layouts: { before: 'three panes, pane 1 focused', after: 'three panes, tiled layout with panes 1 and 2 above pane 3' },
   'resize-pane': { before: 'two panes split left and right', after: 'two panes resized from 50/50 to 65/35, pane 1 focused' },
   'copy-mode': { before: 'one active pane', after: 'copy mode active, terminal history visible' },
   'paste-buffer': { before: 'one active pane', after: 'one active pane, tmux buffer pasted into terminal' },
-  'search-copy': { before: 'copy mode active, terminal history visible', after: 'copy mode active, terminal history search prompt open' },
+  'search-copy': { before: 'copy mode active, terminal history visible', after: 'copy mode active, backward search matched build in terminal history' },
   'copy-selection': { before: 'copy mode active, terminal selection highlighted', after: 'one active pane, selection copied to tmux buffer' },
 } satisfies Record<string, { before: string; after: string }>
 
@@ -60,6 +60,12 @@ function rectanglesIntersect(first: Rect, second: Rect) {
     || first.y + first.height <= second.y
     || second.y + second.height <= first.y
   )
+}
+
+async function requiredBox(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('Expected visible element geometry')
+  return box
 }
 
 function exactInputLabel(input: ScenarioInput) {
@@ -251,13 +257,36 @@ test('Play completes every one of the 36 catalog scenarios with real keyboard ev
     const shortcut = order[index]
     const expectedLabels = expectedVisualLabel(shortcut.id)
     await expect(page.getByRole('heading', { name: shortcut.scenario.prompt, exact: true })).toBeVisible()
-    const beforeImage = page.getByLabel('Simulated tmux workspace').getByRole('img')
+    const workspace = page.getByLabel('Simulated tmux workspace')
+    const beforeImage = workspace.getByRole('img')
     await expect(beforeImage).toHaveAttribute('aria-label', expectedLabels.before)
+    const beforeLayoutPaneOne = shortcut.id === 'layouts'
+      ? await requiredBox(workspace.getByText('pane 1 / active', { exact: true }))
+      : undefined
 
     await completeInput(page, target, shortcut.scenario.input)
     await expect(page.getByRole('status')).toHaveText(shortcut.scenario.success)
-    await expect(page.getByLabel('Simulated tmux workspace').getByRole('img')).toHaveAttribute('aria-label', expectedLabels.after)
+    await expect(workspace.getByRole('img')).toHaveAttribute('aria-label', expectedLabels.after)
     expect(expectedLabels.after).not.toBe(expectedLabels.before)
+    if (beforeLayoutPaneOne) {
+      const [paneOne, paneTwo, paneThree] = await Promise.all([
+        requiredBox(workspace.getByText('pane 1 / active', { exact: true })),
+        requiredBox(workspace.getByText('pane 2', { exact: true })),
+        requiredBox(workspace.getByText('pane 3', { exact: true })),
+      ])
+      expect(paneOne.y).toBeLessThan(beforeLayoutPaneOne.y - 20)
+      expect(Math.abs(paneOne.y - paneTwo.y)).toBeLessThan(8)
+      expect(paneThree.y).toBeGreaterThan(paneOne.y + 30)
+    }
+    if (shortcut.id === 'command-prompt') {
+      await page.screenshot({ path: testInfo.outputPath('play-command-prompt-empty-desktop.png'), fullPage: false })
+    }
+    if (shortcut.id === 'search-copy') {
+      await page.screenshot({ path: testInfo.outputPath('play-copy-search-result-desktop.png'), fullPage: false })
+    }
+    if (shortcut.id === 'layouts') {
+      await page.screenshot({ path: testInfo.outputPath('play-layout-cycled-desktop.png'), fullPage: false })
+    }
 
     if (index < order.length - 1) await chooseNextDrill(page, order[index + 1].id, shortcut.id)
   }

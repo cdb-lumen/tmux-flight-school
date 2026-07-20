@@ -91,7 +91,7 @@ const scenarioContracts: Record<string, ScenarioContract> = {
   'resize-pane': { before: 'vertical', after: 'vertical', beforeVisual: { activePane: 1, paneRatio: '50-50' }, afterVisual: { activePane: 1, paneState: 'resized', paneRatio: '65-35' } },
   'copy-mode': { before: 'single', after: 'copy', afterVisual: { copyState: 'history' } },
   'paste-buffer': { before: 'single', after: 'single', afterVisual: { copyState: 'pasted' } },
-  'search-copy': { before: 'copy', after: 'copy', beforeVisual: { copyState: 'history' }, afterVisual: { copyState: 'search' } },
+  'search-copy': { before: 'copy', after: 'copy', beforeVisual: { copyState: 'history' }, afterVisual: { copyState: 'search-result' } },
   'copy-selection': { before: 'copy', after: 'single', beforeVisual: { copyState: 'selection' }, afterVisual: { copyState: 'copied' } },
 }
 
