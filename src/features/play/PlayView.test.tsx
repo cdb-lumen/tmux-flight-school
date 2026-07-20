@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../../App'
 import { shortcuts } from '../../data/shortcuts'
+import { selectNextShortcut } from '../../domain/progress'
+import type { PracticeRecord } from '../../domain/types'
 
 const STORAGE_KEY = 'tmux-flight-school.progress'
 
@@ -15,10 +17,16 @@ function typeCommand(target: HTMLElement, text: string) {
 
 function chooseNextDrill(target: HTMLElement, desiredId: string, currentId = 'split-vertical') {
   const candidates = shortcuts.filter((shortcut) => shortcut.scenario && shortcut.id !== currentId)
-  const index = candidates.findIndex((shortcut) => shortcut.id === desiredId)
-  if (index < 0) throw new Error(`Unknown next drill ${desiredId}`)
-  vi.mocked(Math.random).mockReturnValue((index + 0.5) / candidates.length)
+  const desired = candidates.find((shortcut) => shortcut.id === desiredId)
+  if (!desired) throw new Error(`Unknown next drill ${desiredId}`)
+  const records = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{"records":{}}').records as Record<string, PracticeRecord>
+  const ids = candidates.map((shortcut) => shortcut.id)
+  const probe = Array.from({ length: 10_000 }, (_, index) => (index + 0.5) / 10_000)
+    .find((value) => selectNextShortcut(ids, records, () => value) === desiredId)
+  if (probe === undefined) throw new Error(`Unable to select next drill ${desiredId}`)
+  vi.mocked(Math.random).mockReturnValue(probe)
   fireEvent.keyDown(target, { key: 'Enter' })
+  expect(screen.getByRole('heading', { name: desired.scenario!.prompt })).toBeInTheDocument()
 }
 
 function completeSplit(target: HTMLElement) {
@@ -50,7 +58,8 @@ describe('Play view mixed-input game loop', () => {
 
   it('keeps the initial key drill focused through miss, retry, success, pause, and advance', async () => {
     const { target } = await enterDrill()
-    expect(screen.getByText(/DRILL 21 \/ 36/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Split the active pane into left and right halves.' })).toBeInTheDocument()
+    expect(screen.getByText(/DRILL \d{2} \/ 36/)).toBeInTheDocument()
     expect(target).toHaveFocus()
     expect(target).toHaveAttribute('data-capturing', 'true')
 
@@ -59,7 +68,9 @@ describe('Play view mixed-input game loop', () => {
 
     fireEvent.keyDown(target, { key: 'b', ctrlKey: true })
     fireEvent.keyDown(target, { key: 'x' })
+    fireEvent.keyDown(target, { key: 'x', repeat: true })
     expect(screen.getByRole('status')).toHaveTextContent(/miss recorded.*retry/i)
+    expect(progressRecord('split-vertical')).toMatchObject({ attempts: 1, successes: 0, misses: 1 })
     expect(target).toHaveFocus()
     expect(within(screen.getByLabelText('Input tape')).getByText(/waiting for signal/i)).toBeInTheDocument()
 
@@ -102,6 +113,15 @@ describe('Play view mixed-input game loop', () => {
     expect(screen.getByText('SESSION work / CREATED + ATTACHED')).toBeInTheDocument()
     expect(within(tape).getByText('Enter')).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(target, { key: 'Enter', repeat: true })
+    expect(screen.getByRole('heading', { name: 'Create a new session named work from the shell.' })).toBeInTheDocument()
+    expect(progressRecord('new-session')).toMatchObject({ attempts: 1, successes: 1, misses: 0 })
+    expect(target).toHaveFocus()
+
+    chooseNextDrill(target, 'detach', 'new-session')
+    expect(progressRecord('new-session')).toMatchObject({ attempts: 1, successes: 1, misses: 0 })
+    expect(target).toHaveFocus()
   })
 
   it('records one miss for a wrong command submit, clears it, and accepts an immediate retry', async () => {
@@ -110,8 +130,10 @@ describe('Play view mixed-input game loop', () => {
 
     typeCommand(target, 'tmux new -s wrong')
     fireEvent.keyDown(target, { key: 'Enter' })
+    fireEvent.keyDown(target, { key: 'Enter', repeat: true })
 
     expect(progressRecord('new-session')).toMatchObject({ attempts: 1, successes: 0, misses: 1 })
+    expect(screen.getByRole('heading', { name: 'Create a new session named work from the shell.' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(/miss recorded.*retry/i)
     expect(within(tape).getByText(/waiting for signal/i)).toBeInTheDocument()
     expect(target).toHaveFocus()

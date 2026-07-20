@@ -113,6 +113,10 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     if (!capturing) return
     const token = normalizeKey(event)
     if (!token) return
+    if (event.repeat) {
+      event.preventDefault()
+      return
+    }
 
     if (token === 'Escape') {
       event.preventDefault()
