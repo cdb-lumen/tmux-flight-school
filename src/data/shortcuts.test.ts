@@ -193,6 +193,13 @@ describe('tmux shortcut catalog', () => {
     expect(resizePane.scenario?.success).toMatch(/width.*65%/i)
   })
 
+  it('tells the reload drill to open the command prompt before reloading the config', () => {
+    const prompt = shortcuts.find(({ id }) => id === 'reload-config')?.scenario?.prompt
+
+    expect(prompt).toMatch(/^Open .*command prompt.*(?:reload|source).*~\/\.tmux\.conf/i)
+    expect(prompt).not.toContain('from the open command prompt')
+  })
+
   it('uses the exact approved typed-command contracts', () => {
     expect(Object.keys(commandInputs)).toHaveLength(8)
     for (const [id, expectedInput] of Object.entries(commandInputs)) {
