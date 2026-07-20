@@ -372,14 +372,20 @@ test('active drill fits a 1366x768 laptop with focus-safe Key tip geometry', asy
   await target.press('Shift+Tab')
   const keyTip = page.getByRole('button', { name: 'Key tip' })
   await expect(keyTip).toBeFocused()
-  const [railBox, tooltipBox] = await Promise.all([
+  const [railBox, headingBox, triggerBox, tooltipBox] = await Promise.all([
     page.getByRole('complementary', { name: 'Current mission' }).boundingBox(),
+    page.getByRole('heading', { name: shortcuts.find(({ id }) => id === 'split-vertical')!.scenario.prompt, exact: true }).boundingBox(),
+    keyTip.boundingBox(),
     page.getByRole('tooltip').boundingBox(),
   ])
   expect(railBox).not.toBeNull()
+  expect(headingBox).not.toBeNull()
+  expect(triggerBox).not.toBeNull()
   expect(tooltipBox).not.toBeNull()
   expect(tooltipBox!.x).toBeGreaterThanOrEqual(railBox!.x)
   expect(tooltipBox!.x + tooltipBox!.width).toBeLessThanOrEqual(railBox!.x + railBox!.width)
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(headingBox!.y + headingBox!.height)
+  expect(tooltipBox!.y).toBeGreaterThanOrEqual(triggerBox!.y + triggerBox!.height)
   await page.screenshot({ path: testInfo.outputPath('laptop-input-ready.png'), fullPage: false })
   await keyTip.press('Escape')
   await expect(target).toBeFocused()
