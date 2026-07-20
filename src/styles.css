@@ -227,11 +227,12 @@ kbd { font-family: var(--mono); }
 .detail-sheet h2 { margin: 10px 0 6px; font-size: clamp(38px, 5vw, 68px); letter-spacing: -.05em; }
 .detail-lede { max-width: 680px; color: #515b60; font-size: 16px; }
 .detail-visuals { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: center; gap: 12px; margin: 36px 0; }
-.detail-visuals > div > span, .detail-foot > div > span { display: block; margin-bottom: 8px; color: #7a8281; font: 700 9px var(--mono); text-transform: uppercase; }
+.detail-visuals > div > span, .detail-foot > div > span:first-child { display: block; margin-bottom: 8px; color: #7a8281; font: 700 9px var(--mono); text-transform: uppercase; }
 .diagram-arrow { text-align: center; color: var(--orange); font-size: 30px; }
-.detail-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 24px; border-top: 1px solid #b7b2a6; }
+.detail-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; min-width: 0; padding-top: 24px; border-top: 1px solid #b7b2a6; }
+.detail-foot > div { min-width: 0; }
+.detail-foot .scenario-input-instruction { justify-content: flex-start; }
 .detail-foot p { margin: 0; }
-.command-line { display: block; margin-top: 20px; padding: 14px; color: var(--cyan); background: var(--ink); }
 
 .play-view { background: #e8e2d4; }
 .trainer-shell { display: grid; grid-template-columns: .75fr 1.25fr; min-height: 570px; border: 1px solid #a7a194; box-shadow: 12px 12px 0 #c6bfb0; }
@@ -357,6 +358,7 @@ footer { min-height: 74px; display: flex; align-items: center; justify-content: 
 .scenario-input-instruction { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 9px; font: 700 10px/1.5 var(--mono); }
 .scenario-input-instruction code { overflow-wrap: anywhere; color: inherit; font: inherit; }
 .scenario-input-instruction kbd { padding: 4px 7px; border: 1px solid currentColor; }
+.scenario-input-scope { color: #5c666a; }
 .game-tip__panel .scenario-input-instruction { justify-content: flex-start; margin-bottom: 6px; }
 .briefing-mission { position: relative; display: flex; flex-direction: column; min-width: 0; padding: clamp(32px, 4vw, 58px); overflow: hidden; color: var(--paper); background: var(--ink-2); }
 .briefing-mission::before { content: ''; position: absolute; inset: 0; opacity: .4; pointer-events: none; background: linear-gradient(rgba(158,217,215,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(158,217,215,.06) 1px, transparent 1px); background-size: 28px 28px; }

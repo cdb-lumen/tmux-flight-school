@@ -1,4 +1,4 @@
-import type { Shortcut } from '../domain/types'
+import type { ScenarioInput } from '../domain/types'
 
 export function KeySequence({ keys, compact = false }: { keys: string[]; compact?: boolean }) {
   return (
@@ -13,7 +13,28 @@ export function KeySequence({ keys, compact = false }: { keys: string[]; compact
   )
 }
 
-export function ShortcutCommand({ shortcut }: { shortcut: Shortcut }) {
-  if (!shortcut.command) return null
-  return <code className="command-line">{shortcut.command}</code>
+export function ScenarioInputInstruction({ input }: { input: ScenarioInput }) {
+  if (input.kind === 'keys') {
+    return (
+      <span className="scenario-input-instruction" role="group" aria-label={`Keys: ${input.keys.join(' then ')}`}>
+        <KeySequence keys={input.keys} />
+      </span>
+    )
+  }
+
+  const scope = input.scope === 'shell' ? 'Shell command' : 'tmux prompt'
+  const opening = input.openWith?.length ? `${input.openWith.join(' then ')} then ` : ''
+
+  return (
+    <span
+      className="scenario-input-instruction"
+      role="group"
+      aria-label={`${scope}: ${opening}type ${input.text} then press ${input.submitWith}`}
+    >
+      <span className="scenario-input-scope">{scope}</span>
+      {input.openWith?.length ? <KeySequence keys={input.openWith} /> : null}
+      <span>type <code>{input.text}</code></span>
+      <span>then press <kbd>{input.submitWith}</kbd></span>
+    </span>
+  )
 }

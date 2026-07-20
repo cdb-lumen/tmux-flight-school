@@ -2,13 +2,13 @@ import { Keyboard, Lightbulb, Monitor, Play, RotateCcw, Shuffle, Target } from '
 import { useEffect, useRef, useState } from 'react'
 import { BlueprintDiagram } from '../../components/BlueprintDiagram'
 import { GameTip } from '../../components/GameTip'
-import { KeySequence } from '../../components/KeySequence'
+import { ScenarioInputInstruction } from '../../components/KeySequence'
 import type { ProgressRepository } from '../../data/progressRepository'
 import { shortcuts } from '../../data/shortcuts'
 import { emptyRecord, recordAttempt, selectNextShortcut } from '../../domain/progress'
 import { advanceScenarioInput, emptyTrainerInput, normalizeKey } from '../../domain/trainer'
 import type { TrainerInputState } from '../../domain/trainer'
-import type { LayoutKind, ScenarioInput, Shortcut } from '../../domain/types'
+import type { LayoutKind, Shortcut } from '../../domain/types'
 
 const playable = shortcuts.filter((shortcut) => shortcut.scenario)
 const firstDrill = playable.find((shortcut) => shortcut.id === 'split-vertical')!
@@ -25,17 +25,6 @@ interface PlayViewProps {
 
 function normalizedCommand(text: string) {
   return text.trim().replace(/\s+/g, ' ')
-}
-
-function InputInstruction({ input }: { input: ScenarioInput }) {
-  if (input.kind === 'keys') return <KeySequence keys={input.keys} />
-  return (
-    <span className="scenario-input-instruction">
-      {input.openWith?.length ? <KeySequence keys={input.openWith} /> : null}
-      <span>type <code>{input.text}</code></span>
-      <span>then press <kbd>{input.submitWith}</kbd></span>
-    </span>
-  )
 }
 
 export function PlayView({ repository, onProgress, active, onActiveChange, onReturnToLearn }: PlayViewProps) {
@@ -221,7 +210,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
                 <button className="button button--primary" onClick={startDrill}><Play size={17} fill="currentColor" /> Enter drill mode</button>
                 <button className="button button--secondary" onClick={() => setHinted((value) => !value)}><Lightbulb size={17} /> Show me</button>
               </div>
-              {hinted && <div className="briefing-hint" aria-label="Drill input instruction"><span>Input sequence</span><InputInstruction input={input} /></div>}
+              {hinted && <div className="briefing-hint" aria-label="Drill input instruction"><span>Input sequence</span><ScenarioInputInstruction input={input} /></div>}
             </div>
             <div className="briefing-mission">
               <div className="mission-count"><Target size={18} /><span>DRILL {String(playable.indexOf(drill) + 1).padStart(2, '0')} / {playable.length}</span></div>
@@ -240,7 +229,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
               <p>{drill.description}</p>
               <div className="game-tip-row">
                 <GameTip key={drill.id} label="Key tip" interactionHint="Hover / focus" onDismiss={focusCapture} onOpen={useHint}>
-                  <InputInstruction input={input} />
+                  <ScenarioInputInstruction input={input} />
                   <span>{drill.mnemonic}</span>
                 </GameTip>
               </div>

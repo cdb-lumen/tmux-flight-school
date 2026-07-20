@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BlueprintDiagram } from '../../components/BlueprintDiagram'
-import { KeySequence, ShortcutCommand } from '../../components/KeySequence'
+import { KeySequence, ScenarioInputInstruction } from '../../components/KeySequence'
 import { categories, shortcuts } from '../../data/shortcuts'
 import type { Category, Difficulty, Shortcut } from '../../domain/types'
 
@@ -31,7 +31,11 @@ export function LearnView() {
   const [selected, setSelected] = useState<Shortcut | null>(null)
 
   const filtered = useMemo(() => shortcuts.filter((item) => {
-    const haystack = `${item.title} ${item.description} ${item.keys.join(' ')} ${item.mnemonic}`.toLowerCase()
+    const input = item.scenario!.input
+    const scenarioInput = input.kind === 'keys'
+      ? input.keys.join(' ')
+      : `${input.openWith?.join(' ') ?? ''} ${input.text} ${input.submitWith}`
+    const haystack = `${item.title} ${item.description} ${item.keys.join(' ')} ${item.mnemonic} ${item.command ?? ''} ${scenarioInput}`.toLowerCase()
     return (category === 'all' || item.category === category)
       && (difficulty === 'all' || item.difficulty === difficulty)
       && haystack.includes(query.toLowerCase().trim())
@@ -69,7 +73,7 @@ export function LearnView() {
           {filtered.map((shortcut, index) => (
             <button className="shortcut-card" aria-label={shortcut.title} key={shortcut.id} onClick={() => setSelected(shortcut)}>
               <div className="card-index">{String(index + 1).padStart(2, '0')} <span>{shortcut.category}</span></div>
-              <BlueprintDiagram layout={shortcut.scenario?.after ?? shortcut.scenario?.before ?? (shortcut.category === 'panes' ? 'vertical' : 'single')} visual={shortcut.scenario?.afterVisual} />
+              <BlueprintDiagram layout={shortcut.scenario!.after} visual={shortcut.scenario!.afterVisual} />
               <div className="card-copy"><h3>{shortcut.title}</h3><p>{shortcut.description}</p></div>
               <KeySequence keys={shortcut.keys} compact />
               <MemoryCue shortcut={shortcut} />
@@ -89,12 +93,11 @@ export function LearnView() {
             <h2>{selected.title}</h2>
             <p className="detail-lede">{selected.description}</p>
             <div className="detail-visuals">
-              <div><span>Before</span><BlueprintDiagram layout={selected.scenario?.before ?? 'single'} size="large" visual={selected.scenario?.beforeVisual} /></div>
+              <div><span>Before</span><BlueprintDiagram layout={selected.scenario!.before} size="large" visual={selected.scenario!.beforeVisual} /></div>
               <div className="diagram-arrow" aria-hidden="true">→</div>
-              <div><span>After</span><BlueprintDiagram layout={selected.scenario?.after ?? selected.scenario?.before ?? 'single'} size="large" active visual={selected.scenario?.afterVisual} /></div>
+              <div><span>After</span><BlueprintDiagram layout={selected.scenario!.after} size="large" active visual={selected.scenario!.afterVisual} /></div>
             </div>
-            <div className="detail-foot"><div><span>Input sequence</span><KeySequence keys={selected.keys} /></div><div><span>Memory hook</span><p>{selected.mnemonic}</p></div></div>
-            <ShortcutCommand shortcut={selected} />
+            <div className="detail-foot"><div><span>Input sequence</span><ScenarioInputInstruction input={selected.scenario!.input} /></div><div><span>Memory hook</span><p>{selected.mnemonic}</p></div></div>
           </section>
         </div>
       )}
