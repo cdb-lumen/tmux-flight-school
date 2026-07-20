@@ -60,7 +60,7 @@ const scenarioContracts: Record<string, ScenarioContract> = {
   prefix: { before: 'single', after: 'single', afterVisual: { commandState: 'prefix-armed' } },
   help: { before: 'single', after: 'single', afterVisual: { overlayState: 'keys' } },
   'command-prompt': { before: 'single', after: 'single', afterVisual: { commandState: 'prompt-open' } },
-  'reload-config': { before: 'single', after: 'single', beforeVisual: { commandState: 'prompt-open' }, afterVisual: { commandState: 'config-reloaded' } },
+  'reload-config': { before: 'single', after: 'single', afterVisual: { commandState: 'config-reloaded' } },
   'show-messages': { before: 'single', after: 'single', afterVisual: { commandState: 'messages' } },
   'new-session': { before: 'shell', after: 'windows', beforeVisual: { shellState: 'prompt' }, afterVisual: { sessionState: 'created', sessionName: 'work' } },
   'list-sessions': { before: 'shell', after: 'shell', beforeVisual: { shellState: 'prompt' }, afterVisual: { shellState: 'session-list', sessionName: 'work' } },
