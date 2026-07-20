@@ -277,6 +277,7 @@ test('Play completes every one of the 36 catalog scenarios with real keyboard ev
       expect(paneOne.y).toBeLessThan(beforeLayoutPaneOne.y - 20)
       expect(Math.abs(paneOne.y - paneTwo.y)).toBeLessThan(8)
       expect(paneThree.y).toBeGreaterThan(paneOne.y + 30)
+      expect(Math.abs(paneThree.x - paneTwo.x)).toBeLessThan(8)
     }
     if (shortcut.id === 'command-prompt') {
       await page.screenshot({ path: testInfo.outputPath('play-command-prompt-empty-desktop.png'), fullPage: false })
