@@ -353,6 +353,11 @@ footer { min-height: 74px; display: flex; align-items: center; justify-content: 
 .play-view--briefing .button--secondary:hover, .keyboard-gate .button--secondary:hover { color: var(--ink); border-color: var(--orange); background: rgba(255,107,53,.08); }
 .briefing-hint { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: 14px 16px; border: 1px solid #aaa396; background: #ded8ca; }
 .briefing-hint > span { color: #667074; font: 700 9px var(--mono); text-transform: uppercase; }
+.briefing-hint .scenario-input-instruction { color: var(--ink); text-transform: none; }
+.scenario-input-instruction { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 9px; font: 700 10px/1.5 var(--mono); }
+.scenario-input-instruction code { overflow-wrap: anywhere; color: inherit; font: inherit; }
+.scenario-input-instruction kbd { padding: 4px 7px; border: 1px solid currentColor; }
+.game-tip__panel .scenario-input-instruction { justify-content: flex-start; margin-bottom: 6px; }
 .briefing-mission { position: relative; display: flex; flex-direction: column; min-width: 0; padding: clamp(32px, 4vw, 58px); overflow: hidden; color: var(--paper); background: var(--ink-2); }
 .briefing-mission::before { content: ''; position: absolute; inset: 0; opacity: .4; pointer-events: none; background: linear-gradient(rgba(158,217,215,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(158,217,215,.06) 1px, transparent 1px); background-size: 28px 28px; }
 .briefing-mission > * { position: relative; }
@@ -413,6 +418,11 @@ html:has(.app-shell[data-drill-active='true']), body:has(.app-shell[data-drill-a
 .game-controls .capture-target--active { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(158,217,215,.1); }
 .game-controls .capture-target--active:focus-visible { outline-color: var(--yellow); box-shadow: 0 0 0 4px rgba(247,200,75,.16); }
 .game-controls .input-tape { min-height: 42px; margin-top: 5px; padding-block: 6px; }
+.game-controls .input-tape > div { min-width: 0; flex: 1; align-items: center; flex-wrap: wrap; }
+.command-input-tape { min-width: 0; max-width: 100%; display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 9px; border: 1px solid #294650; color: var(--paper); background: #041019; font: 650 11px/1.45 var(--mono); }
+.command-input-prompt { flex: none; color: var(--yellow); }
+.command-input-text { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.command-input-caret { flex: none; color: var(--cyan); }
 .game-actions { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; }
 .game-actions .button { min-width: 210px; justify-content: center; }
 .game-actions .button kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(7,23,34,.35); font: 700 9px var(--mono); }

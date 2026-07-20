@@ -40,7 +40,6 @@ export interface Scenario {
   before: LayoutKind
   after: LayoutKind
   input: ScenarioInput
-  keys?: string[]
   beforeVisual?: ScenarioVisual
   afterVisual?: ScenarioVisual
 }
