@@ -1,6 +1,6 @@
 # Tmux Flight School
 
-A web-only visual tmux cheatsheet and desktop keyboard-practice game. It includes 36 reference bindings, 16 guided drills, spatial pane diagrams, and private browser-local progress tracking.
+A web-only visual tmux cheatsheet and desktop keyboard-practice game. All 36 reference bindings are playable drills with truthful before/after workspace diagrams and private browser-local progress tracking.
 
 ## Product modes
 
@@ -12,7 +12,8 @@ Search and filter the complete shortcut catalog. Every card pairs the key sequen
 
 Play opens with a mission briefing. **Enter drill mode** replaces the normal page with a fixed, immersive keyboard training shell.
 
-- Press the real tmux sequence inside the focused simulator.
+- Press the real tmux key sequence, mode-specific key, shell command, or tmux prompt command inside the focused simulator. Typed commands are compared in-browser and never executed.
+- Command drills preserve their opening keys, editable command text, and submitted `Enter` in the input tape. `Backspace` edits without recording a miss, while `Escape` clears the command and pauses capture.
 - A miss records immediately and keeps capture active for the retry.
 - A correct answer transforms the workspace with an action-specific result: session chooser, window count/selection/rename prompt, pane focus/split/zoom/closure, or terminal scrollback/search state. Press `Enter` or click **Next drill** to continue without recapturing.
 - Press `Escape` to pause capture. Click the console to resume.
@@ -38,7 +39,7 @@ npm run build
 npm run test:e2e
 ```
 
-Playwright starts the production preview automatically. Its desktop project exercises the complete two-stage keyboard loop, persistence, export, and reset. A narrow desktop project verifies the physical-keyboard gate. If Chromium is not installed yet, run:
+Playwright starts the production preview automatically. Browser coverage verifies the exact Learn projection and real input path for all 36 drills, including key, mode, shell-command, and tmux-command interactions; it also covers persistence, export/reset, focus and hint behavior, laptop containment, and the physical-keyboard gate at narrow and 390×844 viewports. If Chromium is not installed yet, run:
 
 ```bash
 npx playwright install chromium
