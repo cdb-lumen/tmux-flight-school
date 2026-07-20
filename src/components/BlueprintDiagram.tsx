@@ -20,6 +20,39 @@ const windows = [
   { index: 2, name: 'logs' },
 ] as const
 
+function resolveVisual(layout: LayoutKind, visual: ScenarioVisual): ScenarioVisual {
+  if (layout === 'shell') {
+    return { shellState: visual.shellState, sessionName: visual.sessionName }
+  }
+
+  if (layout === 'windows') {
+    const windowCount = visual.windowCount ?? windows.length
+    const activeWindow = Math.min(Math.max(visual.activeWindow ?? 1, 0), windowCount - 1) as NonNullable<ScenarioVisual['activeWindow']>
+    return {
+      activeWindow,
+      windowCount: visual.windowCount,
+      windowState: visual.sessionState ? undefined : visual.windowState,
+      sessionState: visual.sessionState,
+      sessionName: visual.sessionName,
+    }
+  }
+
+  if (layout === 'copy') return { copyState: visual.copyState }
+
+  if (layout === 'session-chooser' || layout === 'detached') return {}
+
+  return {
+    activePane: visual.activePane,
+    paneState: visual.paneState,
+    paneRatio: visual.paneState === 'resized' ? '65-35' : visual.paneRatio,
+    commandState: visual.commandState,
+    overlayState: visual.overlayState,
+    copyState: layout === 'single' && (visual.copyState === 'pasted' || visual.copyState === 'copied')
+      ? visual.copyState
+      : undefined,
+  }
+}
+
 function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
   if (layout === 'shell') {
     const sessionName = visual.sessionName ?? 'work'
@@ -29,8 +62,6 @@ function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
     return label.shell
   }
   if (layout === 'session-chooser') return label['session-chooser']
-  if (visual.paneState === 'zoomed') return `pane ${visual.activePane ?? 2} zoomed to fill the window`
-  if (visual.paneState === 'closed') return 'pane 2 closed, pane 1 fills the window'
   if (layout === 'windows') {
     const count = visual.windowCount ? `${visual.windowCount} tmux windows` : label.windows
     let state = ''
@@ -51,21 +82,27 @@ function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
     if (visual.copyState === 'selection') return 'copy mode active, terminal selection highlighted'
     return 'copy mode active, terminal history visible'
   }
-  if (visual.copyState === 'pasted') return `${label[layout]}, tmux buffer pasted into terminal`
-  if (visual.copyState === 'copied') return `${label[layout]}, selection copied to tmux buffer`
-  if (visual.paneState === 'last') return `${label[layout]}, last pane changed from 2 to 1`
-  if (visual.paneState === 'numbered') return `three panes, pane numbers visible, pane ${visual.activePane ?? 1} focused`
-  if (visual.paneState === 'layout-cycled') return 'three panes, tiled pane layout selected'
-  if (visual.paneState === 'resized') return `two panes resized from 50/50 to ${visual.paneRatio === '65-35' ? '65/35' : '50/50'}, pane ${visual.activePane ?? 1} focused`
-  if (layout === 'three-panes') return visual.paneState === 'cycled'
+
+  let state = label[layout]
+  if (visual.paneState === 'zoomed') state = `pane ${visual.activePane ?? 2} zoomed to fill the window`
+  else if (visual.paneState === 'closed') state = 'pane 2 closed, pane 1 fills the window'
+  else if (visual.paneState === 'last') state += ', last pane changed from 2 to 1'
+  else if (visual.paneState === 'numbered') state = `three panes, pane numbers visible, pane ${visual.activePane ?? 1} focused`
+  else if (visual.paneState === 'layout-cycled') state = 'three panes, tiled pane layout selected'
+  else if (visual.paneState === 'resized') state = `two panes resized from 50/50 to 65/35, pane ${visual.activePane ?? 1} focused`
+  else if (layout === 'three-panes') state = visual.paneState === 'cycled'
     ? `three panes, focus cycled from pane 1 to pane ${visual.activePane ?? 2}`
     : `three panes, pane ${visual.activePane ?? 1} focused`
-  if (visual.commandState === 'prefix-armed') return `${label[layout]}, tmux prefix armed`
-  if (visual.commandState === 'prompt-open') return `${label[layout]}, tmux command prompt open`
-  if (visual.commandState === 'config-reloaded') return `${label[layout]}, tmux configuration reloaded`
-  if (visual.commandState === 'messages') return `${label[layout]}, tmux message history visible`
-  if (visual.overlayState === 'keys') return `${label[layout]}, tmux key bindings overlay open`
-  return label[layout]
+
+  if (visual.copyState === 'pasted') state += ', tmux buffer pasted into terminal'
+  if (visual.copyState === 'copied') state += ', selection copied to tmux buffer'
+
+  if (visual.commandState === 'prefix-armed') state += ', tmux prefix armed'
+  if (visual.commandState === 'prompt-open') state += ', tmux command prompt open'
+  if (visual.commandState === 'config-reloaded') state += ', tmux configuration reloaded'
+  if (visual.commandState === 'messages') state += ', tmux message history visible'
+  if (visual.overlayState === 'keys') state += ', tmux key bindings overlay open'
+  return state
 }
 
 function OperationMarker({ children, tone = 'accent' }: { children: React.ReactNode; tone?: 'accent' | 'notice' }) {
@@ -222,7 +259,8 @@ interface BlueprintDiagramProps {
   visual?: ScenarioVisual
 }
 
-export function BlueprintDiagram({ layout, size = 'small', active = false, visual = {} }: BlueprintDiagramProps) {
+export function BlueprintDiagram({ layout, size = 'small', active = false, visual: inputVisual = {} }: BlueprintDiagramProps) {
+  const visual = resolveVisual(layout, inputVisual)
   const base = layout === 'focus-left' || layout === 'focus-right' ? 'vertical' : layout
   const activeWindow = visual.activeWindow ?? 1
   const sessionName = visual.sessionName ?? 'work'

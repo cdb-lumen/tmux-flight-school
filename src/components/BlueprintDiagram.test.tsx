@@ -250,3 +250,49 @@ it('renders copy completion in a normal terminal outside copy mode', () => {
   expect(screen.getByText('COPIED TO BUFFER')).toBeInTheDocument()
   expect(screen.queryByText('copy mode / [0/148]')).not.toBeInTheDocument()
 })
+
+it('ignores pane state when rendering a window workspace', () => {
+  render(<BlueprintDiagram layout="windows" visual={{ windowCount: 2, activeWindow: 1, paneState: 'zoomed' }} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('2 tmux windows, window 1 selected')
+  expect(screen.getByText('1:editor*')).toBeInTheDocument()
+  expect(screen.queryByText('ZOOMED')).not.toBeInTheDocument()
+})
+
+it('includes a visible command state in a three-pane accessible label', () => {
+  render(<BlueprintDiagram layout="three-panes" visual={{ activePane: 1, commandState: 'messages' }} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('three panes, pane 1 focused, tmux message history visible')
+  expect(screen.getByText('TMUX MESSAGES')).toBeInTheDocument()
+})
+
+it('gives a session operation precedence over a window operation', () => {
+  render(<BlueprintDiagram
+    layout="windows"
+    visual={{ windowCount: 2, activeWindow: 1, windowState: 'closed', sessionState: 'attached', sessionName: 'work' }}
+  />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('2 tmux windows, window 1 selected, session work attached')
+  expect(screen.getByText('SESSION work / ATTACHED')).toBeInTheDocument()
+  expect(screen.queryByText('WINDOW CLOSED')).not.toBeInTheDocument()
+})
+
+it('clamps the selected window to the visible workspace', () => {
+  render(<BlueprintDiagram layout="windows" visual={{ windowCount: 1, activeWindow: 2 }} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('1 tmux windows, window 0 selected')
+  expect(screen.getByText('work:0')).toBeInTheDocument()
+  expect(screen.getByText('0:shell')).toHaveClass('selected')
+  expect(screen.getByText('0:shell*')).toBeInTheDocument()
+  expect(screen.queryByText('work:2')).not.toBeInTheDocument()
+})
+
+it('normalizes a completed pane resize to 65/35 throughout the diagram', () => {
+  const { container } = render(
+    <BlueprintDiagram layout="vertical" visual={{ activePane: 1, paneState: 'resized', paneRatio: '50-50' }} />,
+  )
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('two panes resized from 50/50 to 65/35, pane 1 focused')
+  expect(screen.getByText('RESIZE → 65/35')).toBeInTheDocument()
+  expect(container.querySelector('.pane-grid')).toHaveClass('pane-grid--resized')
+})
