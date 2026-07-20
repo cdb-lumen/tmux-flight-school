@@ -73,6 +73,13 @@ const observableStates = [
     marker: 'SESSION work / ATTACHED',
   },
   {
+    name: 'session created and attached',
+    layout: 'windows',
+    visual: { windowCount: 1, activeWindow: 0, sessionName: 'work', sessionState: 'created' },
+    label: '1 tmux windows, window 0 selected, session work created and attached',
+    marker: 'SESSION work / CREATED + ATTACHED',
+  },
+  {
     name: 'session renamed work to project',
     layout: 'windows',
     visual: { windowCount: 2, activeWindow: 1, sessionName: 'project', sessionState: 'renamed' },
@@ -151,16 +158,16 @@ const observableStates = [
   },
   {
     name: 'buffer pasted',
-    layout: 'copy',
+    layout: 'single',
     visual: { copyState: 'pasted' },
-    label: 'copy mode active, tmux buffer pasted',
+    label: 'one active pane, tmux buffer pasted into terminal',
     marker: 'PASTED BUFFER',
   },
   {
     name: 'selection copied to buffer',
-    layout: 'copy',
+    layout: 'single',
     visual: { copyState: 'copied' },
-    label: 'copy mode active, selection copied to tmux buffer',
+    label: 'one active pane, selection copied to tmux buffer',
     marker: 'COPIED TO BUFFER',
   },
 ] as const
@@ -225,4 +232,21 @@ it('renders terminal scrollback and its active search prompt', () => {
   rerender(<BlueprintDiagram layout="copy" visual={{ copyState: 'search' }} />)
   expect(screen.getByRole('img')).toHaveAccessibleName('copy mode active, terminal history search prompt open')
   expect(screen.getByText(/Search backward:/)).toBeInTheDocument()
+})
+
+it('renders pasted text at a normal terminal prompt outside copy mode', () => {
+  render(<BlueprintDiagram layout="single" visual={{ copyState: 'pasted' }} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('one active pane, tmux buffer pasted into terminal')
+  expect(screen.getByText('$ deploy complete')).toBeInTheDocument()
+  expect(screen.getByText('PASTED BUFFER')).toBeInTheDocument()
+  expect(screen.queryByText('copy mode / [0/148]')).not.toBeInTheDocument()
+})
+
+it('renders copy completion in a normal terminal outside copy mode', () => {
+  render(<BlueprintDiagram layout="single" visual={{ copyState: 'copied' }} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('one active pane, selection copied to tmux buffer')
+  expect(screen.getByText('COPIED TO BUFFER')).toBeInTheDocument()
+  expect(screen.queryByText('copy mode / [0/148]')).not.toBeInTheDocument()
 })

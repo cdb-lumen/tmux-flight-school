@@ -7,7 +7,7 @@ export interface ScenarioVisual {
   commandState?: 'prefix-armed' | 'prompt-open' | 'config-reloaded' | 'messages'
   overlayState?: 'keys'
   sessionName?: 'work' | 'project'
-  sessionState?: 'attached' | 'renamed'
+  sessionState?: 'attached' | 'created' | 'renamed'
   activeWindow?: 0 | 1 | 2
   windowCount?: 1 | 2 | 3
   windowState?: 'renaming' | 'direct-jump' | 'last' | 'chooser' | 'find' | 'closed' | 'promoted-pane'

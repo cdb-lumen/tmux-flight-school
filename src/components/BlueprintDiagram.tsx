@@ -42,16 +42,17 @@ function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
     if (visual.windowState === 'closed') state = ', window 2 closed'
     if (visual.windowState === 'promoted-pane') state = ', pane promoted to new window'
     if (visual.sessionState === 'attached') state = `, session ${visual.sessionName ?? 'work'} attached`
+    if (visual.sessionState === 'created') state = `, session ${visual.sessionName ?? 'work'} created and attached`
     if (visual.sessionState === 'renamed') state = ', session renamed from work to project'
     return `${count}, window ${visual.activeWindow ?? 1} selected${state}`
   }
   if (layout === 'copy') {
     if (visual.copyState === 'search') return 'copy mode active, terminal history search prompt open'
     if (visual.copyState === 'selection') return 'copy mode active, terminal selection highlighted'
-    if (visual.copyState === 'pasted') return 'copy mode active, tmux buffer pasted'
-    if (visual.copyState === 'copied') return 'copy mode active, selection copied to tmux buffer'
     return 'copy mode active, terminal history visible'
   }
+  if (visual.copyState === 'pasted') return `${label[layout]}, tmux buffer pasted into terminal`
+  if (visual.copyState === 'copied') return `${label[layout]}, selection copied to tmux buffer`
   if (visual.paneState === 'last') return `${label[layout]}, last pane changed from 2 to 1`
   if (visual.paneState === 'numbered') return `three panes, pane numbers visible, pane ${visual.activePane ?? 1} focused`
   if (visual.paneState === 'layout-cycled') return 'three panes, tiled pane layout selected'
@@ -169,6 +170,7 @@ function WindowWorkspace({ visual }: { visual: ScenarioVisual }) {
       {visual.windowState === 'chooser' && <WorkspaceOverlay kind="chooser" />}
       {visual.windowState === 'find' && <WorkspaceOverlay kind="find" />}
       {visual.sessionState === 'attached' && <OperationMarker>SESSION {visual.sessionName ?? 'work'} / ATTACHED</OperationMarker>}
+      {visual.sessionState === 'created' && <OperationMarker>SESSION {visual.sessionName ?? 'work'} / CREATED + ATTACHED</OperationMarker>}
       {visual.sessionState === 'renamed' && <OperationMarker><span>SESSION RENAMED</span><strong>work → project</strong></OperationMarker>}
     </>
   )
@@ -196,13 +198,19 @@ function HistoryWorkspace({ copyState }: { copyState: ScenarioVisual['copyState'
         <strong>build complete</strong>
         <span>$ git status --short</span>
         <mark className={copyState === 'selection' ? 'terminal-selection' : undefined}>working tree clean</mark>
-        {copyState === 'pasted' && <span>deploy complete</span>}
       </div>
       {copyState === 'search' && <div className="copy-search"><span>Search backward:</span><b>build_</b></div>}
       {copyState === 'selection' && <OperationMarker>SELECTED</OperationMarker>}
-      {copyState === 'pasted' && <OperationMarker>PASTED BUFFER</OperationMarker>}
-      {copyState === 'copied' && <OperationMarker>COPIED TO BUFFER</OperationMarker>}
       <small>copy mode / [0/148]</small>
+    </div>
+  )
+}
+
+function TerminalBufferResult({ state }: { state: 'pasted' | 'copied' }) {
+  return (
+    <div className="terminal-buffer-result">
+      <span className="terminal-buffer-result__line">{state === 'pasted' ? '$ deploy complete' : '$'}</span>
+      <OperationMarker>{state === 'pasted' ? 'PASTED BUFFER' : 'COPIED TO BUFFER'}</OperationMarker>
     </div>
   )
 }
@@ -252,7 +260,9 @@ export function BlueprintDiagram({ layout, size = 'small', active = false, visua
                     : paneNumber === (base === 'single' ? 1 : 2)
               return (
                 <div className={`pane ${focused ? 'pane--focused' : ''}`} key={paneNumber}>
-                  <span>$</span>
+                  {base === 'single' && (visual.copyState === 'pasted' || visual.copyState === 'copied')
+                    ? <TerminalBufferResult state={visual.copyState} />
+                    : <span>$</span>}
                   <small>pane {paneNumber}{focused ? ' / active' : ''}</small>
                   {visual.paneState === 'numbered' && <b className="pane-number">{paneNumber}</b>}
                   {visual.paneState === 'zoomed' && <div className="pane-state pane-state--zoom"><strong>ZOOMED</strong><span>pane {paneNumber} fills window</span></div>}

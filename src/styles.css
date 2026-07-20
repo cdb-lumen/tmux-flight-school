@@ -195,6 +195,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .operation-marker strong { color: var(--ink); font-size: 8px; }
 .operation-marker--notice { background: var(--yellow); border-color: var(--orange); }
 .terminal-selection { color: var(--ink); background: var(--orange); outline: 1px dashed var(--yellow); outline-offset: 1px; }
+.terminal-buffer-result__line { display: block; max-width: calc(100% - 8px); overflow-wrap: anywhere; color: var(--cyan); font: 13px var(--mono); }
+.blueprint--large .terminal-buffer-result__line { font-size: 16px; }
 .blueprint--large .shell-transcript { gap: 9px; padding: 20px 24px; font-size: 12px; }
 .blueprint--large .command-status { min-width: 160px; padding: 9px 12px; font-size: 9px; }
 .blueprint--large .workspace-overlay { gap: 7px; padding: 14px 18px; font-size: 10px; }
