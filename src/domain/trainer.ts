@@ -63,6 +63,7 @@ export function advanceScenarioInput(
   token: string,
   input: ScenarioInput,
 ): TrainerInputState {
+  if (state.status === 'correct' || state.status === 'wrong' || state.status === 'cancelled') return state
   if (token === 'Escape') return { status: 'cancelled', entered: [], text: '' }
 
   if (input.kind === 'keys') {

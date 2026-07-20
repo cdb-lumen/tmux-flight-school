@@ -116,6 +116,40 @@ describe('trainer scenario input', () => {
       text: '',
     })
   })
+
+  it('keeps terminal scenario states stable until reset', () => {
+    const tmuxCommand: ScenarioInput = {
+      kind: 'command',
+      scope: 'tmux',
+      openWith: ['C-b', ':'],
+      text: 'x',
+      submitWith: 'Enter',
+    }
+    const wrong = advanceScenarioInput(emptyTrainerInput(), 'C-a', tmuxCommand)
+    let stableWrong = wrong
+    for (const token of [':', 'x', 'Enter']) {
+      stableWrong = advanceScenarioInput(stableWrong, token, tmuxCommand)
+      expect(stableWrong).toBe(wrong)
+    }
+
+    const keysInput: ScenarioInput = { kind: 'keys', keys: ['C-b', '%'] }
+    const armed = advanceScenarioInput(emptyTrainerInput(), 'C-b', keysInput)
+    const correctKeys = advanceScenarioInput(armed, '%', keysInput)
+    expect(advanceScenarioInput(correctKeys, 'x', keysInput)).toBe(correctKeys)
+
+    const shellInput: ScenarioInput = {
+      kind: 'command',
+      scope: 'shell',
+      text: 'x',
+      submitWith: 'Enter',
+    }
+    const typing = advanceScenarioInput(emptyTrainerInput(), 'x', shellInput)
+    const correctShell = advanceScenarioInput(typing, 'Enter', shellInput)
+    expect(advanceScenarioInput(correctShell, 'y', shellInput)).toBe(correctShell)
+
+    const cancelled = advanceScenarioInput(emptyTrainerInput(), 'Escape', shellInput)
+    expect(advanceScenarioInput(cancelled, 'x', shellInput)).toBe(cancelled)
+  })
 })
 
 describe('simulator transitions', () => {
