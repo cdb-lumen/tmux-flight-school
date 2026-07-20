@@ -6,6 +6,62 @@ import type { PracticeRecord, ScenarioInput } from '../src/domain/types'
 
 const STORAGE_KEY = 'tmux-flight-school.progress'
 
+const expectedVisualLabels = {
+  prefix: { before: 'one active pane', after: 'one active pane, tmux prefix armed' },
+  help: { before: 'one active pane', after: 'one active pane, tmux key bindings overlay open' },
+  'command-prompt': { before: 'one active pane', after: 'one active pane, tmux command prompt open' },
+  'reload-config': { before: 'one active pane', after: 'one active pane, tmux configuration reloaded' },
+  'show-messages': { before: 'one active pane', after: 'one active pane, tmux message history visible' },
+  'new-session': { before: 'shell prompt ready', after: '1 tmux window, window 0 selected, session work created and attached' },
+  'list-sessions': { before: 'shell prompt ready', after: 'shell session list showing work with 2 windows' },
+  detach: { before: '2 tmux windows, window 1 selected', after: 'detached shell session work available' },
+  attach: { before: 'detached shell session work available', after: '2 tmux windows, window 1 selected, session work attached' },
+  'choose-session': { before: '2 tmux windows, window 1 selected', after: 'interactive session chooser open' },
+  'rename-session': { before: '2 tmux windows, window 1 selected', after: '2 tmux windows, window 1 selected, session renamed from work to project' },
+  'new-window': { before: '2 tmux windows, window 1 selected', after: '3 tmux windows, window 2 selected' },
+  'next-window': { before: '3 tmux windows, window 1 selected', after: '3 tmux windows, window 2 selected' },
+  'previous-window': { before: '3 tmux windows, window 2 selected', after: '3 tmux windows, window 1 selected' },
+  'last-window': { before: '3 tmux windows, window 2 selected', after: '3 tmux windows, window 0 selected, last window changed from 2 to 0' },
+  'choose-window': { before: '3 tmux windows, window 1 selected', after: '3 tmux windows, window 1 selected, window chooser open' },
+  'rename-window': { before: '3 tmux windows, window 1 selected', after: '3 tmux windows, window 1 selected, rename prompt open' },
+  'window-number': { before: '3 tmux windows, window 0 selected', after: '3 tmux windows, window 2 selected, direct index jump from window 0' },
+  'find-window': { before: '3 tmux windows, window 1 selected', after: '3 tmux windows, window 2 selected, window find prompt showing logs result' },
+  'kill-window': { before: '3 tmux windows, window 2 selected', after: '2 tmux windows, window 1 selected, window 2 closed' },
+  'split-vertical': { before: 'one active pane', after: 'two panes split left and right' },
+  'split-horizontal': { before: 'one active pane', after: 'two panes split top and bottom' },
+  'focus-left': { before: 'right pane focused', after: 'left pane focused' },
+  'focus-right': { before: 'left pane focused', after: 'right pane focused' },
+  'cycle-pane': { before: 'three panes, pane 1 focused', after: 'three panes, focus cycled from pane 1 to pane 2' },
+  'last-pane': { before: 'three panes, pane 2 focused', after: 'three panes, last pane changed from 2 to 3' },
+  'show-pane-numbers': { before: 'three panes, pane 1 focused', after: 'three panes, pane numbers visible, pane 1 focused' },
+  'zoom-pane': { before: 'two panes split left and right', after: 'pane 2 zoomed to fill the window' },
+  'close-pane': { before: 'two panes split left and right', after: 'pane 2 closed, pane 1 fills the window' },
+  'break-pane': { before: 'two panes split left and right', after: '2 tmux windows, window 1 selected, pane promoted to new window' },
+  layouts: { before: 'three panes, pane 1 focused', after: 'three panes, tiled pane layout selected' },
+  'resize-pane': { before: 'two panes split left and right', after: 'two panes resized from 50/50 to 65/35, pane 1 focused' },
+  'copy-mode': { before: 'one active pane', after: 'copy mode active, terminal history visible' },
+  'paste-buffer': { before: 'one active pane', after: 'one active pane, tmux buffer pasted into terminal' },
+  'search-copy': { before: 'copy mode active, terminal history visible', after: 'copy mode active, terminal history search prompt open' },
+  'copy-selection': { before: 'copy mode active, terminal selection highlighted', after: 'one active pane, selection copied to tmux buffer' },
+} satisfies Record<string, { before: string; after: string }>
+
+function expectedVisualLabel(id: string) {
+  const labels = expectedVisualLabels[id as keyof typeof expectedVisualLabels]
+  if (!labels) throw new Error(`Missing expected visual labels for: ${id}`)
+  return labels
+}
+
+type Rect = { x: number; y: number; width: number; height: number }
+
+function rectanglesIntersect(first: Rect, second: Rect) {
+  return !(
+    first.x + first.width <= second.x
+    || second.x + second.width <= first.x
+    || first.y + first.height <= second.y
+    || second.y + second.height <= first.y
+  )
+}
+
 function exactInputLabel(input: ScenarioInput) {
   if (input.kind === 'keys') return `Keys: ${input.keys.join(' then ')}`
   const scope = input.scope === 'shell' ? 'Shell command' : 'tmux prompt'
@@ -148,30 +204,29 @@ test('Learn exposes all 36 distinct scenario transitions and exact input instruc
   const cards = page.locator('.shortcut-grid').getByRole('button')
   await expect(cards).toHaveCount(shortcuts.length)
   expect(shortcuts).toHaveLength(36)
+  expect(Object.keys(expectedVisualLabels)).toHaveLength(36)
+  expect(Object.keys(expectedVisualLabels).sort()).toEqual(shortcuts.map(({ id }) => id).sort())
   const search = page.getByRole('searchbox', { name: 'Search shortcuts' })
   const transitions = new Set<string>()
 
   for (const shortcut of shortcuts) {
+    const expectedLabels = expectedVisualLabel(shortcut.id)
     await search.fill(shortcut.title)
     const card = page.getByRole('button', { name: shortcut.title, exact: true })
     await expect(card).toBeVisible()
     const cardImages = card.getByRole('img')
     await expect(cardImages).toHaveCount(1)
-    const endpointLabel = await cardImages.first().getAttribute('aria-label')
-    expect(endpointLabel).toBeTruthy()
+    await expect(cardImages.first()).toHaveAttribute('aria-label', expectedLabels.after)
 
     await card.click()
     const detail = page.getByRole('region', { name: 'Visual explanation' })
     const images = detail.getByRole('img')
     await expect(images).toHaveCount(2)
-    const before = await images.nth(0).getAttribute('aria-label')
-    const after = await images.nth(1).getAttribute('aria-label')
-    expect(before).toBeTruthy()
-    expect(after).toBeTruthy()
-    expect(before).not.toBe(after)
-    expect(endpointLabel).toBe(after)
+    await expect(images.nth(0)).toHaveAttribute('aria-label', expectedLabels.before)
+    await expect(images.nth(1)).toHaveAttribute('aria-label', expectedLabels.after)
+    expect(expectedLabels.before).not.toBe(expectedLabels.after)
     await expect(detail.getByRole('group', { name: exactInputLabel(shortcut.scenario.input), exact: true })).toHaveCount(1)
-    transitions.add(`${before}=>${after}`)
+    transitions.add(`${expectedLabels.before}=>${expectedLabels.after}`)
     await detail.getByRole('button', { name: 'Close visual explanation' }).click()
   }
 
@@ -194,16 +249,15 @@ test('Play completes every one of the 36 catalog scenarios with real keyboard ev
 
   for (let index = 0; index < order.length; index += 1) {
     const shortcut = order[index]
+    const expectedLabels = expectedVisualLabel(shortcut.id)
     await expect(page.getByRole('heading', { name: shortcut.scenario.prompt, exact: true })).toBeVisible()
     const beforeImage = page.getByLabel('Simulated tmux workspace').getByRole('img')
-    const before = await beforeImage.getAttribute('aria-label')
-    expect(before).toBeTruthy()
+    await expect(beforeImage).toHaveAttribute('aria-label', expectedLabels.before)
 
     await completeInput(page, target, shortcut.scenario.input)
     await expect(page.getByRole('status')).toHaveText(shortcut.scenario.success)
-    const after = await page.getByLabel('Simulated tmux workspace').getByRole('img').getAttribute('aria-label')
-    expect(after).toBeTruthy()
-    expect(after).not.toBe(before)
+    await expect(page.getByLabel('Simulated tmux workspace').getByRole('img')).toHaveAttribute('aria-label', expectedLabels.after)
+    expect(expectedLabels.after).not.toBe(expectedLabels.before)
 
     if (index < order.length - 1) await chooseNextDrill(page, order[index + 1].id, shortcut.id)
   }
@@ -390,6 +444,66 @@ test('active drill fits a 1366x768 laptop with focus-safe Key tip geometry', asy
   await keyTip.press('Escape')
   await expect(target).toBeFocused()
   await expect(page.getByRole('status')).toHaveText('Start with the tmux prefix.')
+})
+
+test('every drill keeps its focused Key tip clear at 1366x768', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'laptop', 'laptop all-catalog geometry only')
+  test.setTimeout(120_000)
+  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.goto('/')
+  const target = await enterPlay(page)
+  const order = [
+    shortcuts.find((shortcut) => shortcut.id === 'split-vertical')!,
+    ...shortcuts.filter((shortcut) => shortcut.id !== 'split-vertical'),
+  ]
+
+  for (let index = 0; index < order.length; index += 1) {
+    const shortcut = order[index]
+    await expect(page.getByRole('heading', { name: shortcut.scenario.prompt, exact: true })).toBeVisible()
+    const rail = page.getByRole('complementary', { name: 'Current mission' })
+    const heading = page.getByRole('heading', { name: shortcut.scenario.prompt, exact: true })
+    const keyTip = page.getByRole('button', { name: 'Key tip' })
+    const telemetry = page.getByLabel('Drill telemetry')
+    await keyTip.focus()
+    const tooltip = page.getByRole('tooltip')
+    await expect(tooltip).toBeVisible()
+    const [railBox, headingBox, triggerBox, tooltipBox, telemetryBox] = await Promise.all([
+      rail.boundingBox(),
+      heading.boundingBox(),
+      keyTip.boundingBox(),
+      tooltip.boundingBox(),
+      telemetry.boundingBox(),
+    ])
+    expect(railBox, `${shortcut.id}: mission rail`).not.toBeNull()
+    expect(headingBox, `${shortcut.id}: mission heading`).not.toBeNull()
+    expect(triggerBox, `${shortcut.id}: Key tip trigger`).not.toBeNull()
+    expect(tooltipBox, `${shortcut.id}: Key tip tooltip`).not.toBeNull()
+    expect(telemetryBox, `${shortcut.id}: telemetry`).not.toBeNull()
+    expect(tooltipBox!.x, `${shortcut.id}: tooltip left edge`).toBeGreaterThanOrEqual(railBox!.x)
+    expect(tooltipBox!.x + tooltipBox!.width, `${shortcut.id}: tooltip right edge`).toBeLessThanOrEqual(railBox!.x + railBox!.width)
+    expect(rectanglesIntersect(tooltipBox!, headingBox!), `${shortcut.id}: tooltip intersects mission heading`).toBe(false)
+    expect(rectanglesIntersect(tooltipBox!, triggerBox!), `${shortcut.id}: tooltip intersects Key tip trigger`).toBe(false)
+    expect(
+      rectanglesIntersect(tooltipBox!, telemetryBox!),
+      `${shortcut.id}: tooltip ${JSON.stringify(tooltipBox)} intersects telemetry ${JSON.stringify(telemetryBox)}`,
+    ).toBe(false)
+
+    if (shortcut.id === 'copy-selection') {
+      await page.screenshot({ path: testInfo.outputPath('laptop-copy-selection-key-tip.png'), fullPage: false })
+    }
+
+    await keyTip.press('Escape')
+    await expect(target).toBeFocused()
+    await completeInput(page, target, shortcut.scenario.input)
+    await expect(page.getByRole('status')).toHaveText(shortcut.scenario.success)
+    if (index < order.length - 1) await chooseNextDrill(page, order[index + 1].id, shortcut.id)
+  }
+
+  const records = await storedRecords(page)
+  expect(Object.keys(records).sort()).toEqual(shortcuts.map(({ id }) => id).sort())
+  for (const shortcut of shortcuts) {
+    expect(records[shortcut.id]).toMatchObject({ attempts: 1, successes: 1, misses: 0, hints: 1 })
+  }
 })
 
 test('narrow Play view gates keyboard gameplay without horizontal overflow', async ({ page }, testInfo) => {
