@@ -11,6 +11,17 @@ function eventForToken(token: string) {
   throw new Error(`No browser key mapping for playable token: ${token}`)
 }
 
+function canonicalSerialize(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalSerialize).join(',')}]`
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, nestedValue]) => `${JSON.stringify(key)}:${canonicalSerialize(nestedValue)}`)
+    return `{${entries.join(',')}}`
+  }
+  return JSON.stringify(value)
+}
+
 const metadata = [
   'prefix:essentials:beginner', 'help:essentials:beginner', 'command-prompt:commands:beginner',
   'reload-config:commands:advanced', 'show-messages:commands:advanced',
@@ -33,9 +44,9 @@ const commandInputs: Record<string, ScenarioInput> = {
   attach: { kind: 'command', scope: 'shell', text: 'tmux attach-session -t work', submitWith: 'Enter' },
   'rename-session': { kind: 'command', scope: 'tmux', openWith: ['C-b', ':'], text: 'rename-session -t work project', submitWith: 'Enter' },
   'find-window': { kind: 'command', scope: 'tmux', openWith: ['C-b', 'f'], text: 'logs', submitWith: 'Enter' },
-  'resize-pane': { kind: 'command', scope: 'tmux', openWith: ['C-b', ':'], text: 'resize-pane -R 10', submitWith: 'Enter' },
+  'resize-pane': { kind: 'command', scope: 'tmux', openWith: ['C-b', ':'], text: 'resize-pane -x 65%', submitWith: 'Enter' },
   'reload-config': { kind: 'command', scope: 'tmux', openWith: ['C-b', ':'], text: 'source-file ~/.tmux.conf', submitWith: 'Enter' },
-  'search-copy': { kind: 'command', scope: 'tmux', openWith: ['/'], text: 'build', submitWith: 'Enter' },
+  'search-copy': { kind: 'command', scope: 'tmux', openWith: ['?'], text: 'build', submitWith: 'Enter' },
 }
 
 type ScenarioContract = {
@@ -117,10 +128,10 @@ describe('tmux shortcut catalog', () => {
     const idsBySignature = new Map<string, string[]>()
     for (const item of shortcuts) {
       const scenario = item.scenario!
-      const before = JSON.stringify({ layout: scenario.before, visual: scenario.beforeVisual ?? {} })
-      const after = JSON.stringify({ layout: scenario.after, visual: scenario.afterVisual ?? {} })
+      const before = canonicalSerialize({ layout: scenario.before, visual: scenario.beforeVisual ?? {} })
+      const after = canonicalSerialize({ layout: scenario.after, visual: scenario.afterVisual ?? {} })
       expect(after, `${item.id} must have an observable outcome`).not.toBe(before)
-      const signature = JSON.stringify({ before, after })
+      const signature = canonicalSerialize({ before, after })
       idsBySignature.set(signature, [...(idsBySignature.get(signature) ?? []), item.id])
     }
     const duplicates = [...idsBySignature.values()].filter((ids) => ids.length > 1)
@@ -129,7 +140,9 @@ describe('tmux shortcut catalog', () => {
   })
 
   it('uses faithful normalized key inputs, with an explicit direct-window exception', () => {
-    for (const item of shortcuts.filter(({ id }) => !(id in commandInputs))) {
+    const keyShortcuts = shortcuts.filter(({ id }) => !(id in commandInputs))
+    expect(keyShortcuts).toHaveLength(28)
+    for (const item of keyShortcuts) {
       expect(item.scenario?.input.kind, item.id).toBe('keys')
       const input = item.scenario?.input
       if (!input || input.kind !== 'keys') throw new Error(`${item.id} is not a key drill`)
@@ -137,6 +150,47 @@ describe('tmux shortcut catalog', () => {
       expect(input.keys, item.id).toEqual(expected)
       expect(input.keys.map((token) => normalizeKey(eventForToken(token))), item.id).toEqual(expected)
     }
+  })
+
+  it('requires confirmation for the destructive default bindings', () => {
+    const destructiveBindings = [
+      { id: 'kill-window', fullSequence: ['C-b', '&', 'y'], incompleteSequence: ['C-b', '&'] },
+      { id: 'close-pane', fullSequence: ['C-b', 'x', 'y'], incompleteSequence: ['C-b', 'x'] },
+    ]
+
+    for (const { id, fullSequence, incompleteSequence } of destructiveBindings) {
+      const item = shortcuts.find((shortcut) => shortcut.id === id)
+      expect(item?.keys, id).toEqual(fullSequence)
+      expect(item?.scenario?.input, id).toEqual({ kind: 'keys', keys: fullSequence })
+      expect(item?.scenario?.input, `${id} must not complete before confirmation`).not.toEqual({ kind: 'keys', keys: incompleteSequence })
+      expect(`${item?.scenario?.prompt} ${item?.scenario?.success}`, id).toMatch(/confirm/i)
+    }
+  })
+
+  it('teaches the simulator vi copy-mode convention and its exact key semantics', () => {
+    const copyMode = shortcuts.find(({ id }) => id === 'copy-mode')!
+    const searchCopy = shortcuts.find(({ id }) => id === 'search-copy')!
+    const copySelection = shortcuts.find(({ id }) => id === 'copy-selection')!
+
+    expect(`${copyMode.description} ${copyMode.scenario?.prompt} ${copyMode.scenario?.success}`).toMatch(/vi-style copy mode/i)
+    expect(`${copyMode.description} ${copyMode.scenario?.prompt} ${copyMode.scenario?.success}`).toMatch(/mode-keys vi/i)
+    expect(searchCopy.keys).toEqual(['?'])
+    expect(`${searchCopy.description} ${searchCopy.mnemonic}`).toMatch(/backward.*vi copy mode/i)
+    expect(copySelection.keys).toEqual(['Enter'])
+    for (const copySelectionInstruction of [copySelection.description, copySelection.mnemonic, copySelection.scenario?.prompt]) {
+      expect(copySelectionInstruction).toMatch(/vi copy mode/i)
+      expect(copySelectionInstruction).toMatch(/selection.*already active|already active.*selection/i)
+    }
+    expect(copySelection.scenario?.beforeVisual).toEqual({ copyState: 'selection' })
+  })
+
+  it('describes deterministic 65-percent pane resizing', () => {
+    const resizePane = shortcuts.find(({ id }) => id === 'resize-pane')!
+    expect(resizePane.keys).toEqual(['C-b', ':'])
+    expect(resizePane.command).toBe('resize-pane -x 65%')
+    expect(`${resizePane.description} ${resizePane.mnemonic} ${resizePane.scenario?.prompt} ${resizePane.scenario?.success}`).toMatch(/width to 65%/i)
+    expect(resizePane.scenario?.prompt).toMatch(/width to 65%/i)
+    expect(resizePane.scenario?.success).toMatch(/width.*65%/i)
   })
 
   it('uses the exact approved typed-command contracts', () => {
