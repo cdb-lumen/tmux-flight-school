@@ -18,11 +18,22 @@ export interface KeyStroke {
   shift?: boolean
 }
 
+export type ScenarioInput =
+  | { kind: 'keys'; keys: string[] }
+  | {
+    kind: 'command'
+    scope: 'shell' | 'tmux'
+    openWith?: string[]
+    text: string
+    submitWith: 'Enter'
+  }
+
 export interface Scenario {
   prompt: string
   success: string
   before: LayoutKind
   after: LayoutKind
+  input?: ScenarioInput
   keys?: string[]
   beforeVisual?: ScenarioVisual
   afterVisual?: ScenarioVisual
