@@ -106,19 +106,22 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .card-copy p { margin: 0; min-height: 44px; color: #596267; font-size: 13px; line-height: 1.55; }
 .card-link { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; border-top: 1px solid #c7c1b5; color: #50585b; font: 700 9px var(--mono); text-transform: uppercase; }
 
-.blueprint { overflow: hidden; background: #081b26; border: 1px solid #496d74; color: var(--cyan); }
+.blueprint { min-width: 0; overflow: hidden; contain: layout paint; background: #081b26; border: 1px solid #496d74; color: var(--cyan); }
 .blueprint--small { height: 130px; }
 .blueprint--large { min-height: 260px; }
 .blueprint--active { box-shadow: inset 0 0 0 2px var(--orange), 0 0 34px rgba(255,107,53,.08); }
 .terminal-bar { height: 24px; padding: 0 8px; }
 .terminal-bar > span { width: 4px; height: 4px; }
-.pane-grid { position: relative; display: grid; min-height: calc(100% - 24px); background-image: linear-gradient(rgba(158,217,215,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(158,217,215,.06) 1px, transparent 1px); background-size: 20px 20px; }
+.pane-grid { position: relative; min-width: 0; display: grid; min-height: calc(100% - 24px); overflow: hidden; background-image: linear-gradient(rgba(158,217,215,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(158,217,215,.06) 1px, transparent 1px); background-size: 20px 20px; }
 .pane-grid--vertical { grid-template-columns: 1fr 1fr; }
+.pane-grid--vertical.pane-grid--resized { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); }
 .pane-grid--horizontal { grid-template-rows: 1fr 1fr; }
 .pane-grid--three-panes { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 .pane-grid--three-panes > .pane:first-child { grid-row: 1 / 3; }
+.pane-grid--three-panes.pane-grid--layout-cycled > .pane:first-child { grid-row: auto; }
+.pane-grid--three-panes.pane-grid--layout-cycled > .pane:nth-child(3) { grid-column: 1 / 3; }
 .pane-grid--windows { grid-template-rows: 1fr 28px; }
-.pane { position: relative; min-height: 52px; padding: 12px; border-right: 1px solid #496d74; border-bottom: 1px solid #496d74; }
+.pane { position: relative; min-width: 0; min-height: 52px; padding: 12px; overflow: hidden; border-right: 1px solid #496d74; border-bottom: 1px solid #496d74; }
 .pane:last-child { border: 0; }
 .pane--focused { box-shadow: inset 0 0 0 2px var(--orange); }
 .pane > span { font: 13px var(--mono); }
@@ -127,6 +130,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .pane--history { overflow: hidden; padding: 15px 16px 34px; background: linear-gradient(180deg, rgba(158,217,215,.04), rgba(4,16,25,.62)); }
 .history-lines { display: grid; gap: 5px; color: #8fb1b5; font: 8px/1.15 var(--mono); }
 .history-lines strong { color: #52d196; font-weight: 700; }
+.history-lines strong.history-match { width: max-content; padding: 1px 4px; color: var(--ink); background: var(--yellow); }
 .history-lines mark { width: max-content; padding: 1px 4px; color: var(--ink); background: var(--yellow); }
 .copy-search { position: absolute; right: 0; bottom: 24px; left: 0; display: flex; gap: 8px; padding: 7px 12px; color: var(--paper); background: #102936; border-top: 1px solid var(--yellow); font: 8px var(--mono); }
 .copy-search span { color: var(--yellow); }
@@ -171,6 +175,36 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .detached-mark { display: grid; place-content: center; text-align: center; }
 .detached-mark span { color: var(--orange); font: 9px var(--mono); }
 .detached-mark strong { margin-top: 6px; color: var(--cyan); font: 14px var(--mono); }
+.shell-transcript { min-width: 0; display: grid; align-content: center; gap: 5px; padding: 12px 16px; overflow: hidden; color: #8fb1b5; font: 8px/1.2 var(--mono); }
+.shell-transcript > * { min-width: 0; overflow-wrap: anywhere; }
+.shell-transcript strong { color: var(--cyan); font-weight: 600; }
+.shell-transcript small { color: var(--yellow); font: inherit; }
+.shell-transcript i { position: absolute; right: 8px; bottom: 6px; color: #829b9f; font-style: normal; text-transform: uppercase; }
+.command-status { position: absolute; right: 8px; bottom: 8px; min-width: 104px; display: grid; gap: 3px; padding: 6px 8px; color: var(--ink); background: var(--orange); border: 1px solid var(--yellow); font: 700 6px var(--mono); text-align: left; }
+.command-status strong { letter-spacing: .08em; }
+.command-status span { color: var(--ink); font-weight: 600; }
+.command-status--prompt { right: 0; bottom: 0; left: 0; min-width: 0; grid-template-columns: auto 1fr; align-items: center; color: var(--paper); background: #102936; border: 0; border-top: 1px solid var(--orange); font-size: 8px; }
+.command-status--prompt span { color: var(--orange); }
+.command-status--prompt strong { color: var(--cyan); font-weight: 500; letter-spacing: 0; }
+.command-status--messages { top: 8px; bottom: auto; color: var(--cyan); background: #102936; border-color: #496d74; }
+.command-status--messages strong { color: var(--yellow); }
+.command-status--messages span { color: #8fb1b5; }
+.workspace-overlay { position: absolute; z-index: 2; inset: 8px 12%; min-width: 0; display: grid; align-content: center; gap: 4px; padding: 8px 10px; overflow: hidden; color: #8fb1b5; background: #102936; border: 1px solid var(--cyan); box-shadow: 4px 4px 0 var(--ink); font: 7px/1.2 var(--mono); }
+.workspace-overlay strong { padding-bottom: 4px; color: var(--yellow); border-bottom: 1px solid #496d74; letter-spacing: .08em; }
+.workspace-overlay b { color: var(--orange); font-weight: 700; }
+.workspace-overlay--tree, .workspace-overlay--find { inset: 8px 18% 34px; }
+.pane-number { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; display: grid; place-items: center; color: var(--ink); background: var(--yellow); border: 2px solid var(--cyan); font: 800 11px var(--mono); transform: translate(-50%, -50%); }
+.operation-marker { position: absolute; z-index: 3; top: 8px; right: 8px; max-width: calc(100% - 16px); display: grid; gap: 2px; padding: 5px 7px; overflow-wrap: anywhere; color: var(--ink); background: var(--orange); border: 1px solid var(--yellow); font: 800 6px/1.2 var(--mono); letter-spacing: .06em; text-align: center; }
+.operation-marker strong { color: var(--ink); font-size: 8px; }
+.operation-marker--notice { background: var(--yellow); border-color: var(--orange); }
+.terminal-selection { color: var(--ink); background: var(--orange); outline: 1px dashed var(--yellow); outline-offset: 1px; }
+.terminal-buffer-result__line { display: block; max-width: calc(100% - 8px); overflow-wrap: anywhere; color: var(--cyan); font: 13px var(--mono); }
+.blueprint--large .terminal-buffer-result__line { font-size: 16px; }
+.blueprint--large .shell-transcript { gap: 9px; padding: 20px 24px; font-size: 12px; }
+.blueprint--large .command-status { min-width: 160px; padding: 9px 12px; font-size: 9px; }
+.blueprint--large .workspace-overlay { gap: 7px; padding: 14px 18px; font-size: 10px; }
+.blueprint--large .pane-number { width: 36px; height: 36px; font-size: 16px; }
+.blueprint--large .operation-marker { padding: 8px 11px; font-size: 9px; }
 .key-sequence, .key-step { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 kbd { font-family: var(--mono); }
 .key-sequence kbd { min-width: 38px; min-height: 36px; display: inline-grid; place-items: center; padding: 0 9px; color: var(--paper); background: var(--ink); border: 1px solid #5a6a70; border-bottom-width: 3px; border-radius: 3px; font: 700 11px var(--mono); }
@@ -196,11 +230,12 @@ kbd { font-family: var(--mono); }
 .detail-sheet h2 { margin: 10px 0 6px; font-size: clamp(38px, 5vw, 68px); letter-spacing: -.05em; }
 .detail-lede { max-width: 680px; color: #515b60; font-size: 16px; }
 .detail-visuals { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: center; gap: 12px; margin: 36px 0; }
-.detail-visuals > div > span, .detail-foot > div > span { display: block; margin-bottom: 8px; color: #7a8281; font: 700 9px var(--mono); text-transform: uppercase; }
+.detail-visuals > div > span, .detail-foot > div > span:first-child { display: block; margin-bottom: 8px; color: #7a8281; font: 700 9px var(--mono); text-transform: uppercase; }
 .diagram-arrow { text-align: center; color: var(--orange); font-size: 30px; }
-.detail-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding-top: 24px; border-top: 1px solid #b7b2a6; }
+.detail-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; min-width: 0; padding-top: 24px; border-top: 1px solid #b7b2a6; }
+.detail-foot > div { min-width: 0; }
+.detail-foot .scenario-input-instruction { justify-content: flex-start; }
 .detail-foot p { margin: 0; }
-.command-line { display: block; margin-top: 20px; padding: 14px; color: var(--cyan); background: var(--ink); }
 
 .play-view { background: #e8e2d4; }
 .trainer-shell { display: grid; grid-template-columns: .75fr 1.25fr; min-height: 570px; border: 1px solid #a7a194; box-shadow: 12px 12px 0 #c6bfb0; }
@@ -322,6 +357,12 @@ footer { min-height: 74px; display: flex; align-items: center; justify-content: 
 .play-view--briefing .button--secondary:hover, .keyboard-gate .button--secondary:hover { color: var(--ink); border-color: var(--orange); background: rgba(255,107,53,.08); }
 .briefing-hint { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding: 14px 16px; border: 1px solid #aaa396; background: #ded8ca; }
 .briefing-hint > span { color: #667074; font: 700 9px var(--mono); text-transform: uppercase; }
+.briefing-hint .scenario-input-instruction { color: var(--ink); text-transform: none; }
+.scenario-input-instruction { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 9px; font: 700 10px/1.5 var(--mono); }
+.scenario-input-instruction code { overflow-wrap: anywhere; color: inherit; font: inherit; }
+.scenario-input-instruction kbd { padding: 4px 7px; border: 1px solid currentColor; }
+.scenario-input-scope { color: #5c666a; }
+.game-tip__panel .scenario-input-instruction { justify-content: flex-start; margin-bottom: 6px; }
 .briefing-mission { position: relative; display: flex; flex-direction: column; min-width: 0; padding: clamp(32px, 4vw, 58px); overflow: hidden; color: var(--paper); background: var(--ink-2); }
 .briefing-mission::before { content: ''; position: absolute; inset: 0; opacity: .4; pointer-events: none; background: linear-gradient(rgba(158,217,215,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(158,217,215,.06) 1px, transparent 1px); background-size: 28px 28px; }
 .briefing-mission > * { position: relative; }
@@ -382,6 +423,11 @@ html:has(.app-shell[data-drill-active='true']), body:has(.app-shell[data-drill-a
 .game-controls .capture-target--active { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(158,217,215,.1); }
 .game-controls .capture-target--active:focus-visible { outline-color: var(--yellow); box-shadow: 0 0 0 4px rgba(247,200,75,.16); }
 .game-controls .input-tape { min-height: 42px; margin-top: 5px; padding-block: 6px; }
+.game-controls .input-tape > div { min-width: 0; max-block-size: 96px; flex: 1; align-items: center; flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.command-input-tape { min-width: 0; max-width: 100%; display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 9px; border: 1px solid #294650; color: var(--paper); background: #041019; font: 650 11px/1.45 var(--mono); }
+.command-input-prompt { flex: none; color: var(--yellow); }
+.command-input-text { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.command-input-caret { flex: none; color: var(--cyan); }
 .game-actions { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; }
 .game-actions .button { min-width: 210px; justify-content: center; }
 .game-actions .button kbd { margin-left: auto; padding: 3px 6px; border: 1px solid rgba(7,23,34,.35); font: 700 9px var(--mono); }
@@ -411,6 +457,8 @@ html:has(.app-shell[data-drill-active='true']), body:has(.app-shell[data-drill-a
   .game-mission h2 { font-size: clamp(27px, 2.6vw, 42px); }
   .game-mission > p { line-height: 1.45; }
   .game-tip-row { margin-top: 16px; }
+  .game-tip__panel { top: calc(100% + 6px); bottom: auto; }
+  .game-tip__panel::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--yellow); }
   .game-stage { gap: 8px; padding-block: 14px; }
   .game-stage { grid-template-rows: auto minmax(190px, 1fr) auto auto; }
 }

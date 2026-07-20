@@ -1,4 +1,4 @@
-import type { LayoutKind } from './types'
+import type { LayoutKind, ScenarioInput } from './types'
 
 interface KeyboardLike {
   key: string
@@ -12,6 +12,14 @@ export type SequenceStatus = 'idle' | 'armed' | 'correct' | 'wrong' | 'cancelled
 export interface SequenceResult {
   status: SequenceStatus
   entered: string[]
+}
+
+export type TrainerInputStatus = SequenceStatus | 'typing'
+
+export interface TrainerInputState {
+  status: TrainerInputStatus
+  entered: string[]
+  text: string
 }
 
 export interface SimulatorLayout {
@@ -40,6 +48,52 @@ export function advanceSequence(entered: string[], token: string, expected: stri
   if (!matching) return { status: 'wrong', entered: next }
   if (next.length === expected.length) return { status: 'correct', entered: next }
   return { status: 'armed', entered: next }
+}
+
+export function emptyTrainerInput(): TrainerInputState {
+  return { status: 'idle', entered: [], text: '' }
+}
+
+function normalizedCommand(text: string): string {
+  return text.trim().replace(/\s+/g, ' ')
+}
+
+export function advanceScenarioInput(
+  state: TrainerInputState,
+  token: string,
+  input: ScenarioInput,
+): TrainerInputState {
+  if (state.status === 'correct' || state.status === 'wrong' || state.status === 'cancelled') return state
+  if (token === 'Escape') return { status: 'cancelled', entered: [], text: '' }
+
+  if (input.kind === 'keys') {
+    const result = advanceSequence(state.entered, token, input.keys)
+    return { ...result, text: '' }
+  }
+
+  const opening = input.openWith ?? []
+  if (state.entered.length < opening.length) {
+    const result = advanceSequence(state.entered, token, opening)
+    return {
+      status: result.status === 'correct' ? 'typing' : result.status,
+      entered: result.entered,
+      text: state.text,
+    }
+  }
+
+  if (token === 'Backspace') {
+    return { status: 'typing', entered: state.entered, text: state.text.slice(0, -1) }
+  }
+
+  if (token === input.submitWith) {
+    const status = normalizedCommand(state.text) === normalizedCommand(input.text) ? 'correct' : 'wrong'
+    return { status, entered: [...state.entered, token], text: state.text }
+  }
+
+  const character = token === 'Space' ? ' ' : token.length === 1 ? token : null
+  if (character === null) return { status: 'wrong', entered: state.entered, text: state.text }
+
+  return { status: 'typing', entered: state.entered, text: state.text + character }
 }
 
 export function applyLayout(current: LayoutKind, target: LayoutKind): SimulatorLayout {

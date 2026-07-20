@@ -2,18 +2,18 @@ import { Keyboard, Lightbulb, Monitor, Play, RotateCcw, Shuffle, Target } from '
 import { useEffect, useRef, useState } from 'react'
 import { BlueprintDiagram } from '../../components/BlueprintDiagram'
 import { GameTip } from '../../components/GameTip'
-import { KeySequence } from '../../components/KeySequence'
+import { ScenarioInputInstruction } from '../../components/KeySequence'
 import type { ProgressRepository } from '../../data/progressRepository'
 import { shortcuts } from '../../data/shortcuts'
 import { emptyRecord, recordAttempt, selectNextShortcut } from '../../domain/progress'
-import { advanceSequence, normalizeKey } from '../../domain/trainer'
+import { advanceScenarioInput, emptyTrainerInput, normalizeKey } from '../../domain/trainer'
+import type { TrainerInputState } from '../../domain/trainer'
 import type { LayoutKind, Shortcut } from '../../domain/types'
 
-const playable = shortcuts.filter((shortcut) => shortcut.scenario)
+const playable = shortcuts
 const firstDrill = playable.find((shortcut) => shortcut.id === 'split-vertical')!
-const practiceKeys = (shortcut: Shortcut) => shortcut.scenario?.keys ?? shortcut.keys
 
-type DrillStatus = 'idle' | 'armed' | 'wrong' | 'correct'
+type FeedbackStatus = 'idle' | 'wrong' | 'correct'
 
 interface PlayViewProps {
   repository: ProgressRepository
@@ -23,14 +23,18 @@ interface PlayViewProps {
   onReturnToLearn: () => void
 }
 
+function normalizedCommand(text: string) {
+  return text.trim().replace(/\s+/g, ' ')
+}
+
 export function PlayView({ repository, onProgress, active, onActiveChange, onReturnToLearn }: PlayViewProps) {
   const [drill, setDrill] = useState<Shortcut>(firstDrill)
-  const [entered, setEntered] = useState<string[]>([])
-  const [status, setStatus] = useState<DrillStatus>('idle')
+  const [trainerInput, setTrainerInput] = useState<TrainerInputState>(emptyTrainerInput)
+  const [feedback, setFeedback] = useState<FeedbackStatus>('idle')
   const [capturing, setCapturing] = useState(false)
   const [focused, setFocused] = useState(false)
   const [hinted, setHinted] = useState(false)
-  const [layout, setLayout] = useState<LayoutKind>(firstDrill.scenario!.before)
+  const [layout, setLayout] = useState<LayoutKind>(firstDrill.scenario.before)
   const captureRef = useRef<HTMLButtonElement>(null)
   const startedAt = useRef(Date.now())
 
@@ -60,11 +64,11 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
 
   const resetDrill = (next = drill, keepCapture = active, clearHint = true) => {
     setDrill(next)
-    setEntered([])
-    setStatus('idle')
+    setTrainerInput(emptyTrainerInput())
+    setFeedback('idle')
     setCapturing(keepCapture)
     if (clearHint) setHinted(false)
-    setLayout(next.scenario!.before)
+    setLayout(next.scenario.before)
     startedAt.current = Date.now()
     if (keepCapture) focusCapture()
   }
@@ -98,15 +102,20 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     if (!capturing) return
     const token = normalizeKey(event)
     if (!token) return
+    if (event.repeat) {
+      event.preventDefault()
+      return
+    }
 
     if (token === 'Escape') {
       event.preventDefault()
-      setEntered([])
+      setTrainerInput(emptyTrainerInput())
+      if (feedback !== 'correct') setFeedback('idle')
       setCapturing(false)
       return
     }
 
-    if (status === 'correct') {
+    if (feedback === 'correct') {
       if (token === 'Enter') {
         event.preventDefault()
         advanceToNext()
@@ -115,46 +124,70 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     }
 
     event.preventDefault()
-    const result = advanceSequence(entered, token, practiceKeys(drill))
-    setEntered(result.entered)
+    const result = advanceScenarioInput(trainerInput, token, drill.scenario.input)
 
     if (result.status === 'wrong') {
-      setStatus('wrong')
-      setEntered([])
+      setFeedback('wrong')
+      setTrainerInput(emptyTrainerInput())
       save(false)
       focusCapture()
       return
     }
     if (result.status === 'correct') {
-      setStatus('correct')
-      setLayout(drill.scenario!.after)
+      setTrainerInput(result)
+      setFeedback('correct')
+      setLayout(drill.scenario.after)
       save(true)
       focusCapture()
       return
     }
     if (result.status === 'cancelled') {
-      setStatus('idle')
-      setEntered([])
+      setTrainerInput(emptyTrainerInput())
+      setFeedback('idle')
       setCapturing(false)
       return
     }
-    setStatus('armed')
+
+    setFeedback('idle')
+    setTrainerInput(result)
   }
 
   const progress = repository.load()
   const currentRecord = progress.records[drill.id]
-  const visual = status === 'correct' ? drill.scenario!.afterVisual : drill.scenario!.beforeVisual
+  const scenario = drill.scenario
+  const input = scenario.input
+  const visual = feedback === 'correct' ? scenario.afterVisual : scenario.beforeVisual
+  const commandReady = input.kind === 'command'
+    && trainerInput.status === 'typing'
+    && normalizedCommand(trainerInput.text) === normalizedCommand(input.text)
+  const openingLength = input.kind === 'command' ? input.openWith?.length ?? 0 : 0
   const statusCopy = !capturing
     ? 'Capture paused — click the console to resume.'
     : !focused
       ? 'Capture ready — focus the console to continue.'
-    : status === 'armed'
-      ? 'Prefix armed — send the command key.'
-      : status === 'wrong'
-        ? 'Miss recorded — keep going. Start again with C-b.'
-        : status === 'correct'
-          ? drill.scenario!.success
-          : 'Listening for the tmux prefix.'
+      : feedback === 'wrong'
+        ? 'Miss recorded — retry now from a clean input.'
+        : feedback === 'correct'
+          ? scenario.success
+          : input.kind === 'command'
+            ? trainerInput.entered.length < openingLength
+              ? trainerInput.entered.length
+                ? `Command opening sequence — ${trainerInput.entered.length} of ${openingLength} keys entered.`
+                : 'Start with the tmux command opening sequence.'
+              : trainerInput.status === 'typing'
+                ? commandReady
+                  ? 'Command ready — press Enter to submit.'
+                  : 'Command prompt open — type the command exactly.'
+                : openingLength
+                  ? 'Start with the tmux command opening sequence.'
+                  : 'Start typing the exact shell command.'
+            : trainerInput.status === 'armed'
+              ? `Key sequence started — ${trainerInput.entered.length} of ${input.keys.length} keys entered.`
+              : input.keys[0] === 'C-b'
+                ? 'Start with the tmux prefix.'
+                : 'Start the required key sequence.'
+  const boardStatus = feedback !== 'idle' ? feedback : trainerInput.status === 'armed' || trainerInput.status === 'typing' ? trainerInput.status : 'idle'
+  const showCommandLine = input.kind === 'command' && (trainerInput.status === 'typing' || trainerInput.text.length > 0 || feedback === 'correct')
 
   return (
     <section className={`play-view ${active ? 'play-view--active' : 'play-view--briefing'}`} aria-labelledby="play-title">
@@ -177,25 +210,28 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
                 <button className="button button--primary" onClick={startDrill}><Play size={17} fill="currentColor" /> Enter drill mode</button>
                 <button className="button button--secondary" onClick={() => setHinted((value) => !value)}><Lightbulb size={17} /> Show me</button>
               </div>
-              {hinted && <div className="briefing-hint"><span>Opening sequence</span><KeySequence keys={practiceKeys(drill)} /></div>}
+              {hinted && <div className="briefing-hint" aria-label="Drill input instruction"><span>Input sequence</span><ScenarioInputInstruction input={input} /></div>}
             </div>
             <div className="briefing-mission">
               <div className="mission-count"><Target size={18} /><span>DRILL {String(playable.indexOf(drill) + 1).padStart(2, '0')} / {playable.length}</span></div>
-              <span className="mission-label">First mission</span>
-              <h3>{drill.scenario!.prompt}</h3>
+              <span className="mission-label">Current mission</span>
+              <h3>{scenario.prompt}</h3>
               <p>{drill.description}</p>
-              <BlueprintDiagram layout={drill.scenario!.before} size="large" visual={drill.scenario!.beforeVisual} />
+              <BlueprintDiagram layout={scenario.before} size="large" visual={scenario.beforeVisual} />
             </div>
           </div>
         ) : (
-          <div className={`game-board game-board--${status}`}>
+          <div className={`game-board game-board--${boardStatus}`}>
             <aside className="game-mission" aria-label="Current mission">
               <div className="mission-count"><Target size={18} /><span>DRILL {String(playable.indexOf(drill) + 1).padStart(2, '0')} / {playable.length}</span></div>
               <span className="mission-label">Your move</span>
-              <h2 id="play-title">{drill.scenario!.prompt}</h2>
+              <h2 id="play-title">{scenario.prompt}</h2>
               <p>{drill.description}</p>
               <div className="game-tip-row">
-                <GameTip key={drill.id} label="Key tip" interactionHint="Hover / focus" onDismiss={focusCapture} onOpen={useHint}>Keys: {practiceKeys(drill).join(' then ')}. {drill.mnemonic}</GameTip>
+                <GameTip key={drill.id} label="Key tip" interactionHint="Hover / focus" onDismiss={focusCapture} onOpen={useHint}>
+                  <ScenarioInputInstruction input={input} />
+                  <span>{drill.mnemonic}</span>
+                </GameTip>
               </div>
               <div className="game-telemetry" aria-label="Drill telemetry">
                 <span aria-label="Global streak"><b>{progress.globalStreak}</b> global streak</span>
@@ -206,12 +242,12 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
             <div className="game-stage">
               <div className="stage-label"><span>VISUAL WORKSPACE</span><span>{!capturing ? 'INPUT PAUSED' : focused ? 'INPUT LOCKED' : 'INPUT READY'}</span></div>
               <div className="game-workspace" aria-label="Simulated tmux workspace" data-panes={layout === 'three-panes' ? '3' : layout === 'vertical' || layout === 'horizontal' || layout === 'focus-left' || layout === 'focus-right' ? '2' : '1'}>
-                <BlueprintDiagram layout={layout} size="large" active={status === 'correct'} visual={visual} />
+                <BlueprintDiagram layout={layout} size="large" active={feedback === 'correct'} visual={visual} />
               </div>
 
               <div className="game-controls">
-                <div className="capture-status" aria-live="polite">
-                  <span className={`status-light status-light--${!capturing ? 'paused' : focused ? status : 'ready'}`} />
+                <div className="capture-status" role="status" aria-live="polite">
+                  <span className={`status-light status-light--${!capturing ? 'paused' : focused ? boardStatus : 'ready'}`} />
                   {statusCopy}
                 </div>
                 <button
@@ -226,14 +262,31 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
                   onKeyDown={handleKey}
                 >
                   <Keyboard size={20} />
-                  <span>{!capturing ? 'Click to resume capture' : focused ? 'Listening for tmux keys…' : 'Focus to continue'}</span>
+                  <span>{!capturing ? 'Click to resume capture' : focused ? 'Listening for drill input…' : 'Focus to continue'}</span>
                   <kbd>esc</kbd>
                 </button>
-                <div className="input-tape"><span>INPUT TAPE</span><div>{entered.length ? entered.map((key, index) => <kbd key={`${key}-${index}`}>{key}</kbd>) : <i>waiting for signal</i>}</div></div>
+                <div className="input-tape" aria-label="Input tape">
+                  <span>INPUT TAPE</span>
+                  <div>
+                    {(input.kind === 'command'
+                      ? trainerInput.entered.filter((token) => token !== 'Enter')
+                      : trainerInput.entered
+                    ).map((key, index) => <kbd key={`${key}-${index}`}>{key}</kbd>)}
+                    {showCommandLine && input.kind === 'command' && (
+                      <span className="command-input-tape">
+                        <span className="command-input-prompt" aria-hidden="true">{input.scope === 'shell' ? '$' : ':'}</span>
+                        <span className="command-input-text">{trainerInput.text}</span>
+                        {feedback !== 'correct' && <span className="command-input-caret" aria-hidden="true">▋</span>}
+                      </span>
+                    )}
+                    {feedback === 'correct' && input.kind === 'command' && trainerInput.entered.includes('Enter') && <kbd>Enter</kbd>}
+                    {!trainerInput.entered.length && !trainerInput.text && !showCommandLine && <i>waiting for signal</i>}
+                  </div>
+                </div>
               </div>
 
               <div className="game-actions">
-                {status === 'correct' ? (
+                {feedback === 'correct' ? (
                   <button className="button button--primary" onClick={advanceToNext}><Shuffle size={17} /> Next drill <kbd>Enter</kbd></button>
                 ) : (
                   <button className="text-button" onClick={() => resetDrill(drill, true, false)}><RotateCcw size={15} /> Reset mission</button>

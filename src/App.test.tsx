@@ -9,7 +9,7 @@ describe('application shell', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: /tmux, understood/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /learn/i })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('16 guided drills')).toBeInTheDocument()
+    expect(screen.getByText('36 guided drills')).toBeInTheDocument()
   })
 
   it('gives an active drill the whole shell and restores normal chrome on exit', async () => {
