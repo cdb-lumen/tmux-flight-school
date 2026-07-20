@@ -26,31 +26,88 @@ function resolveVisual(layout: LayoutKind, visual: ScenarioVisual): ScenarioVisu
   }
 
   if (layout === 'windows') {
+    if (visual.sessionState) {
+      const outcomes: Record<NonNullable<ScenarioVisual['sessionState']>, Pick<ScenarioVisual, 'windowCount' | 'activeWindow' | 'sessionName'>> = {
+        created: { windowCount: 1, activeWindow: 0, sessionName: 'work' },
+        attached: { windowCount: 2, activeWindow: 1, sessionName: 'work' },
+        renamed: { windowCount: 2, activeWindow: 1, sessionName: 'project' },
+      }
+      return { ...outcomes[visual.sessionState], sessionState: visual.sessionState }
+    }
+
+    if (visual.windowState) {
+      const outcomes: Record<NonNullable<ScenarioVisual['windowState']>, Pick<ScenarioVisual, 'windowCount' | 'activeWindow'>> = {
+        'direct-jump': { windowCount: 3, activeWindow: 2 },
+        last: { windowCount: 3, activeWindow: 0 },
+        closed: { windowCount: 2, activeWindow: 1 },
+        'promoted-pane': { windowCount: 2, activeWindow: 1 },
+        chooser: { windowCount: 3, activeWindow: 1 },
+        find: { windowCount: 3, activeWindow: 2 },
+        renaming: { windowCount: 3, activeWindow: 1 },
+      }
+      return { ...outcomes[visual.windowState], windowState: visual.windowState }
+    }
+
     const windowCount = visual.windowCount ?? windows.length
     const activeWindow = Math.min(Math.max(visual.activeWindow ?? 1, 0), windowCount - 1) as NonNullable<ScenarioVisual['activeWindow']>
-    return {
-      activeWindow,
-      windowCount: visual.windowCount,
-      windowState: visual.sessionState ? undefined : visual.windowState,
-      sessionState: visual.sessionState,
-      sessionName: visual.sessionName,
-    }
+    return { activeWindow, windowCount: visual.windowCount, sessionName: visual.sessionName }
   }
 
   if (layout === 'copy') return { copyState: visual.copyState }
 
   if (layout === 'session-chooser' || layout === 'detached') return {}
 
-  return {
-    activePane: visual.activePane,
-    paneState: visual.paneState,
-    paneRatio: visual.paneState === 'resized' ? '65-35' : visual.paneRatio,
+  const shared = {
     commandState: visual.commandState,
     overlayState: visual.overlayState,
     copyState: layout === 'single' && (visual.copyState === 'pasted' || visual.copyState === 'copied')
       ? visual.copyState
       : undefined,
   }
+  const clampPane = (maximum: 1 | 2 | 3, fallback: 1 | 2) => Math.min(
+    Math.max(visual.activePane ?? fallback, 1),
+    maximum,
+  ) as NonNullable<ScenarioVisual['activePane']>
+
+  if (layout === 'focus-left') return { ...shared, activePane: 1 }
+  if (layout === 'focus-right') return { ...shared, activePane: 2 }
+
+  if (layout === 'single') {
+    if (visual.paneState === 'zoomed') {
+      return { ...shared, paneState: 'zoomed', activePane: clampPane(3, 2) }
+    }
+    if (visual.paneState === 'closed') {
+      return { ...shared, paneState: 'closed', activePane: 1 }
+    }
+    return { ...shared, activePane: 1 }
+  }
+
+  if (layout === 'vertical') {
+    const paneState = visual.paneState === 'resized' ? 'resized' : undefined
+    return {
+      ...shared,
+      activePane: clampPane(2, paneState ? 1 : 2),
+      paneState,
+      paneRatio: paneState ? '65-35' : undefined,
+    }
+  }
+
+  if (layout === 'horizontal') return { ...shared, activePane: clampPane(2, 2) }
+
+  const paneState = visual.paneState === 'cycled'
+    || visual.paneState === 'last'
+    || visual.paneState === 'numbered'
+    || visual.paneState === 'layout-cycled'
+    ? visual.paneState
+    : undefined
+  const activePane = paneState === 'cycled'
+    ? 2
+    : paneState === 'last'
+      ? 3
+      : paneState === 'numbered' || paneState === 'layout-cycled'
+        ? 1
+        : clampPane(3, 1)
+  return { ...shared, activePane, paneState }
 }
 
 function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
@@ -63,7 +120,9 @@ function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
   }
   if (layout === 'session-chooser') return label['session-chooser']
   if (layout === 'windows') {
-    const count = visual.windowCount ? `${visual.windowCount} tmux windows` : label.windows
+    const count = visual.windowCount
+      ? `${visual.windowCount} tmux ${visual.windowCount === 1 ? 'window' : 'windows'}`
+      : label.windows
     let state = ''
     if (visual.windowState === 'renaming') state = ', rename prompt open'
     if (visual.windowState === 'direct-jump') state = ', direct index jump from window 0'
@@ -86,7 +145,7 @@ function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
   let state = label[layout]
   if (visual.paneState === 'zoomed') state = `pane ${visual.activePane ?? 2} zoomed to fill the window`
   else if (visual.paneState === 'closed') state = 'pane 2 closed, pane 1 fills the window'
-  else if (visual.paneState === 'last') state += ', last pane changed from 2 to 1'
+  else if (visual.paneState === 'last') state += `, last pane changed from 2 to ${visual.activePane ?? 3}`
   else if (visual.paneState === 'numbered') state = `three panes, pane numbers visible, pane ${visual.activePane ?? 1} focused`
   else if (visual.paneState === 'layout-cycled') state = 'three panes, tiled pane layout selected'
   else if (visual.paneState === 'resized') state = `two panes resized from 50/50 to 65/35, pane ${visual.activePane ?? 1} focused`

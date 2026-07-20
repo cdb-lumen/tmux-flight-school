@@ -71,7 +71,7 @@ describe('Play view game loop', () => {
     fireEvent.keyDown(target, { key: '2' })
 
     expect(screen.getByText('Window 2 selected.')).toBeInTheDocument()
-    expect(screen.getByRole('img')).toHaveAccessibleName('multiple tmux windows, window 2 selected, direct index jump from window 0')
+    expect(screen.getByRole('img')).toHaveAccessibleName('3 tmux windows, window 2 selected, direct index jump from window 0')
     expect(screen.getByText('work:2')).toBeInTheDocument()
   })
 
