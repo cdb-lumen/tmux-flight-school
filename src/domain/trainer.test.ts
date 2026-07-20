@@ -47,7 +47,11 @@ describe('trainer scenario input', () => {
     }
 
     expect(state).toEqual({ status: 'typing', entered: [], text: 'tmux new  -s demo' })
-    expect(advanceScenarioInput(state, 'Enter', shellCommand)).toMatchObject({ status: 'correct' })
+    expect(advanceScenarioInput(state, 'Enter', shellCommand)).toEqual({
+      status: 'correct',
+      entered: ['Enter'],
+      text: 'tmux new  -s demo',
+    })
   })
 
   it('requires tmux opening tokens before typing without completing the drill', () => {

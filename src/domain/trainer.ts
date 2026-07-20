@@ -86,7 +86,7 @@ export function advanceScenarioInput(
 
   if (token === input.submitWith) {
     const status = normalizedCommand(state.text) === normalizedCommand(input.text) ? 'correct' : 'wrong'
-    return { status, entered: state.entered, text: state.text }
+    return { status, entered: [...state.entered, token], text: state.text }
   }
 
   const character = token === 'Space' ? ' ' : token.length === 1 ? token : null
