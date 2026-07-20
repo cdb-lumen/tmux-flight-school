@@ -454,7 +454,7 @@ html:has(.app-shell[data-drill-active='true']), body:has(.app-shell[data-drill-a
   .game-mission h2 { font-size: clamp(27px, 2.6vw, 42px); }
   .game-mission > p { line-height: 1.45; }
   .game-tip-row { margin-top: 16px; }
-  .game-tip__panel { top: calc(100% + 10px); bottom: auto; }
+  .game-tip__panel { top: calc(100% + 6px); bottom: auto; }
   .game-tip__panel::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--yellow); }
   .game-stage { gap: 8px; padding-block: 14px; }
   .game-stage { grid-template-rows: auto minmax(190px, 1fr) auto auto; }
