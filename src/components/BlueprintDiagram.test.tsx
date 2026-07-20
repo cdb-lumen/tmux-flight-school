@@ -1,6 +1,177 @@
 import { render, screen } from '@testing-library/react'
 import { BlueprintDiagram } from './BlueprintDiagram'
 
+const observableStates = [
+  {
+    name: 'shell prompt',
+    layout: 'shell',
+    visual: { shellState: 'prompt' },
+    label: 'shell prompt ready',
+    marker: '$ tmux',
+  },
+  {
+    name: 'shell session created',
+    layout: 'shell',
+    visual: { shellState: 'session-created', sessionName: 'work' },
+    label: 'shell session work created',
+    marker: '$ tmux new -s work',
+  },
+  {
+    name: 'shell session list',
+    layout: 'shell',
+    visual: { shellState: 'session-list', sessionName: 'work' },
+    label: 'shell session list showing work with 2 windows',
+    marker: 'work: 2 windows',
+  },
+  {
+    name: 'shell detached session available',
+    layout: 'shell',
+    visual: { shellState: 'session-available', sessionName: 'work' },
+    label: 'detached shell session work available',
+    marker: 'work: 2 windows (detached)',
+  },
+  {
+    name: 'prefix armed',
+    layout: 'single',
+    visual: { commandState: 'prefix-armed' },
+    label: 'one active pane, tmux prefix armed',
+    marker: 'PREFIX ARMED',
+  },
+  {
+    name: 'key bindings overlay',
+    layout: 'single',
+    visual: { overlayState: 'keys' },
+    label: 'one active pane, tmux key bindings overlay open',
+    marker: 'KEY BINDINGS',
+  },
+  {
+    name: 'tmux command prompt open',
+    layout: 'single',
+    visual: { commandState: 'prompt-open' },
+    label: 'one active pane, tmux command prompt open',
+    marker: ': new-window',
+  },
+  {
+    name: 'config reloaded',
+    layout: 'single',
+    visual: { commandState: 'config-reloaded' },
+    label: 'one active pane, tmux configuration reloaded',
+    marker: 'CONFIG RELOADED',
+  },
+  {
+    name: 'tmux message history',
+    layout: 'single',
+    visual: { commandState: 'messages' },
+    label: 'one active pane, tmux message history visible',
+    marker: 'TMUX MESSAGES',
+  },
+  {
+    name: 'session attached',
+    layout: 'windows',
+    visual: { windowCount: 2, activeWindow: 1, sessionName: 'work', sessionState: 'attached' },
+    label: '2 tmux windows, window 1 selected, session work attached',
+    marker: 'SESSION work / ATTACHED',
+  },
+  {
+    name: 'session renamed work to project',
+    layout: 'windows',
+    visual: { windowCount: 2, activeWindow: 1, sessionName: 'project', sessionState: 'renamed' },
+    label: '2 tmux windows, window 1 selected, session renamed from work to project',
+    marker: 'work → project',
+  },
+  {
+    name: 'last window 2 to 0',
+    layout: 'windows',
+    visual: { windowCount: 3, activeWindow: 0, windowState: 'last' },
+    label: '3 tmux windows, window 0 selected, last window changed from 2 to 0',
+    marker: 'LAST 2 → 0',
+  },
+  {
+    name: 'window chooser',
+    layout: 'windows',
+    visual: { windowCount: 3, activeWindow: 1, windowState: 'chooser' },
+    label: '3 tmux windows, window 1 selected, window chooser open',
+    marker: 'WINDOW TREE',
+  },
+  {
+    name: 'window find prompt and result',
+    layout: 'windows',
+    visual: { windowCount: 3, activeWindow: 2, windowState: 'find' },
+    label: '3 tmux windows, window 2 selected, window find prompt showing logs result',
+    marker: 'FIND WINDOW',
+  },
+  {
+    name: 'window closed',
+    layout: 'windows',
+    visual: { windowCount: 2, activeWindow: 1, windowState: 'closed' },
+    label: '2 tmux windows, window 1 selected, window 2 closed',
+    marker: 'WINDOW CLOSED',
+  },
+  {
+    name: 'pane promoted to new window',
+    layout: 'windows',
+    visual: { windowCount: 2, activeWindow: 1, windowState: 'promoted-pane' },
+    label: '2 tmux windows, window 1 selected, pane promoted to new window',
+    marker: 'PANE → WINDOW',
+  },
+  {
+    name: 'last pane',
+    layout: 'vertical',
+    visual: { activePane: 1, paneState: 'last' },
+    label: 'two panes split left and right, last pane changed from 2 to 1',
+    marker: 'LAST PANE',
+  },
+  {
+    name: 'numbered panes',
+    layout: 'three-panes',
+    visual: { activePane: 1, paneState: 'numbered' },
+    label: 'three panes, pane numbers visible, pane 1 focused',
+    marker: 'SELECT PANE',
+  },
+  {
+    name: 'pane layout cycled',
+    layout: 'three-panes',
+    visual: { activePane: 1, paneState: 'layout-cycled' },
+    label: 'three panes, tiled pane layout selected',
+    marker: 'LAYOUT: TILED',
+  },
+  {
+    name: 'pane resized 50/50 to 65/35',
+    layout: 'vertical',
+    visual: { activePane: 1, paneState: 'resized', paneRatio: '65-35' },
+    label: 'two panes resized from 50/50 to 65/35, pane 1 focused',
+    marker: 'RESIZE → 65/35',
+  },
+  {
+    name: 'copy selection highlighted',
+    layout: 'copy',
+    visual: { copyState: 'selection' },
+    label: 'copy mode active, terminal selection highlighted',
+    marker: 'SELECTED',
+  },
+  {
+    name: 'buffer pasted',
+    layout: 'copy',
+    visual: { copyState: 'pasted' },
+    label: 'copy mode active, tmux buffer pasted',
+    marker: 'PASTED BUFFER',
+  },
+  {
+    name: 'selection copied to buffer',
+    layout: 'copy',
+    visual: { copyState: 'copied' },
+    label: 'copy mode active, selection copied to tmux buffer',
+    marker: 'COPIED TO BUFFER',
+  },
+] as const
+
+it.each(observableStates)('renders $name', ({ layout, visual, label, marker }) => {
+  render(<BlueprintDiagram layout={layout} visual={visual} />)
+
+  expect(screen.getByRole('img')).toHaveAccessibleName(label)
+  expect(screen.getByText(marker)).toBeInTheDocument()
+})
+
 it('renders the selected tmux window as part of the workspace state', () => {
   render(<BlueprintDiagram layout="windows" visual={{ activeWindow: 2 }} />)
 

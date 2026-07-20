@@ -1,6 +1,7 @@
 import type { LayoutKind, ScenarioVisual } from '../domain/types'
 
 const label: Record<LayoutKind, string> = {
+  shell: 'shell prompt ready',
   single: 'one active pane',
   vertical: 'two panes split left and right',
   horizontal: 'two panes split top and bottom',
@@ -20,25 +21,135 @@ const windows = [
 ] as const
 
 function accessibleLabel(layout: LayoutKind, visual: ScenarioVisual) {
+  if (layout === 'shell') {
+    const sessionName = visual.sessionName ?? 'work'
+    if (visual.shellState === 'session-created') return `shell session ${sessionName} created`
+    if (visual.shellState === 'session-list') return `shell session list showing ${sessionName} with 2 windows`
+    if (visual.shellState === 'session-available') return `detached shell session ${sessionName} available`
+    return label.shell
+  }
   if (layout === 'session-chooser') return label['session-chooser']
-  if (layout === 'three-panes') return visual.paneState === 'cycled'
-    ? `three panes, focus cycled from pane 1 to pane ${visual.activePane ?? 2}`
-    : `three panes, pane ${visual.activePane ?? 1} focused`
   if (visual.paneState === 'zoomed') return `pane ${visual.activePane ?? 2} zoomed to fill the window`
   if (visual.paneState === 'closed') return 'pane 2 closed, pane 1 fills the window'
   if (layout === 'windows') {
     const count = visual.windowCount ? `${visual.windowCount} tmux windows` : label.windows
-    const state = visual.windowState === 'renaming'
-      ? ', rename prompt open'
-      : visual.windowState === 'direct-jump'
-        ? ', direct index jump from window 0'
-        : ''
+    let state = ''
+    if (visual.windowState === 'renaming') state = ', rename prompt open'
+    if (visual.windowState === 'direct-jump') state = ', direct index jump from window 0'
+    if (visual.windowState === 'last') state = ', last window changed from 2 to 0'
+    if (visual.windowState === 'chooser') state = ', window chooser open'
+    if (visual.windowState === 'find') state = ', window find prompt showing logs result'
+    if (visual.windowState === 'closed') state = ', window 2 closed'
+    if (visual.windowState === 'promoted-pane') state = ', pane promoted to new window'
+    if (visual.sessionState === 'attached') state = `, session ${visual.sessionName ?? 'work'} attached`
+    if (visual.sessionState === 'renamed') state = ', session renamed from work to project'
     return `${count}, window ${visual.activeWindow ?? 1} selected${state}`
   }
-  if (layout === 'copy') return visual.copyState === 'search'
-    ? 'copy mode active, terminal history search prompt open'
-    : 'copy mode active, terminal history visible'
+  if (layout === 'copy') {
+    if (visual.copyState === 'search') return 'copy mode active, terminal history search prompt open'
+    if (visual.copyState === 'selection') return 'copy mode active, terminal selection highlighted'
+    if (visual.copyState === 'pasted') return 'copy mode active, tmux buffer pasted'
+    if (visual.copyState === 'copied') return 'copy mode active, selection copied to tmux buffer'
+    return 'copy mode active, terminal history visible'
+  }
+  if (visual.paneState === 'last') return `${label[layout]}, last pane changed from 2 to 1`
+  if (visual.paneState === 'numbered') return `three panes, pane numbers visible, pane ${visual.activePane ?? 1} focused`
+  if (visual.paneState === 'layout-cycled') return 'three panes, tiled pane layout selected'
+  if (visual.paneState === 'resized') return `two panes resized from 50/50 to ${visual.paneRatio === '65-35' ? '65/35' : '50/50'}, pane ${visual.activePane ?? 1} focused`
+  if (layout === 'three-panes') return visual.paneState === 'cycled'
+    ? `three panes, focus cycled from pane 1 to pane ${visual.activePane ?? 2}`
+    : `three panes, pane ${visual.activePane ?? 1} focused`
+  if (visual.commandState === 'prefix-armed') return `${label[layout]}, tmux prefix armed`
+  if (visual.commandState === 'prompt-open') return `${label[layout]}, tmux command prompt open`
+  if (visual.commandState === 'config-reloaded') return `${label[layout]}, tmux configuration reloaded`
+  if (visual.commandState === 'messages') return `${label[layout]}, tmux message history visible`
+  if (visual.overlayState === 'keys') return `${label[layout]}, tmux key bindings overlay open`
   return label[layout]
+}
+
+function OperationMarker({ children, tone = 'accent' }: { children: React.ReactNode; tone?: 'accent' | 'notice' }) {
+  return <div className={`operation-marker operation-marker--${tone}`}>{children}</div>
+}
+
+function ShellTranscript({ visual }: { visual: ScenarioVisual }) {
+  const state = visual.shellState ?? 'prompt'
+  const sessionName = visual.sessionName ?? 'work'
+  return (
+    <div className="shell-transcript">
+      <span>flight@cockpit:~$</span>
+      {state === 'prompt' && <strong>$ tmux</strong>}
+      {state === 'session-created' && (
+        <>
+          <strong>$ tmux new -s {sessionName}</strong>
+          <small>[{sessionName}] 0:shell*</small>
+        </>
+      )}
+      {state === 'session-list' && (
+        <>
+          <strong>$ tmux list-sessions</strong>
+          <small>{sessionName}: 2 windows</small>
+        </>
+      )}
+      {state === 'session-available' && (
+        <>
+          <strong>$ tmux detach-client</strong>
+          <small>{sessionName}: 2 windows (detached)</small>
+        </>
+      )}
+      <i>ready</i>
+    </div>
+  )
+}
+
+function CommandStatus({ state }: { state: NonNullable<ScenarioVisual['commandState']> }) {
+  if (state === 'prompt-open') {
+    return <div className="command-status command-status--prompt"><span>:</span><strong>: new-window</strong></div>
+  }
+  if (state === 'messages') {
+    return (
+      <div className="command-status command-status--messages">
+        <strong>TMUX MESSAGES</strong>
+        <span>window 1 renamed</span>
+        <span>config file sourced</span>
+      </div>
+    )
+  }
+  return (
+    <div className="command-status">
+      <strong>{state === 'prefix-armed' ? 'PREFIX ARMED' : 'CONFIG RELOADED'}</strong>
+      <span>{state === 'prefix-armed' ? 'C-b · awaiting key' : '~/.tmux.conf sourced'}</span>
+    </div>
+  )
+}
+
+function WorkspaceOverlay({ kind }: { kind: 'keys' | 'chooser' | 'find' }) {
+  if (kind === 'keys') {
+    return (
+      <div className="workspace-overlay">
+        <strong>KEY BINDINGS</strong>
+        <span>c · new window</span>
+        <span>% · split right</span>
+        <span>[ · copy mode</span>
+      </div>
+    )
+  }
+  if (kind === 'find') {
+    return (
+      <div className="workspace-overlay workspace-overlay--find">
+        <strong>FIND WINDOW</strong>
+        <span>find-window: logs_</span>
+        <b>2:logs · match</b>
+      </div>
+    )
+  }
+  return (
+    <div className="workspace-overlay workspace-overlay--tree">
+      <strong>WINDOW TREE</strong>
+      <span>work</span>
+      <b>├─ 1:editor*</b>
+      <span>└─ 2:logs</span>
+    </div>
+  )
 }
 
 function WindowWorkspace({ visual }: { visual: ScenarioVisual }) {
@@ -52,6 +163,13 @@ function WindowWorkspace({ visual }: { visual: ScenarioVisual }) {
       </div>
       {visual.windowState === 'renaming' && <div className="window-rename"><span>rename-window:</span><b>editor_</b></div>}
       {visual.windowState === 'direct-jump' && <div className="window-jump"><span>DIRECT INDEX</span><b>0 → 2</b></div>}
+      {visual.windowState === 'last' && <OperationMarker>LAST 2 → 0</OperationMarker>}
+      {visual.windowState === 'closed' && <OperationMarker tone="notice">WINDOW CLOSED</OperationMarker>}
+      {visual.windowState === 'promoted-pane' && <OperationMarker>PANE → WINDOW</OperationMarker>}
+      {visual.windowState === 'chooser' && <WorkspaceOverlay kind="chooser" />}
+      {visual.windowState === 'find' && <WorkspaceOverlay kind="find" />}
+      {visual.sessionState === 'attached' && <OperationMarker>SESSION {visual.sessionName ?? 'work'} / ATTACHED</OperationMarker>}
+      {visual.sessionState === 'renamed' && <OperationMarker><span>SESSION RENAMED</span><strong>work → project</strong></OperationMarker>}
     </>
   )
 }
@@ -68,7 +186,7 @@ function SessionChooser() {
   )
 }
 
-function HistoryWorkspace({ searching }: { searching: boolean }) {
+function HistoryWorkspace({ copyState }: { copyState: ScenarioVisual['copyState'] }) {
   return (
     <div className="pane pane--focused pane--history">
       <div className="history-lines">
@@ -77,9 +195,13 @@ function HistoryWorkspace({ searching }: { searching: boolean }) {
         <span>$ npm run build</span>
         <strong>build complete</strong>
         <span>$ git status --short</span>
-        <mark>working tree clean</mark>
+        <mark className={copyState === 'selection' ? 'terminal-selection' : undefined}>working tree clean</mark>
+        {copyState === 'pasted' && <span>deploy complete</span>}
       </div>
-      {searching && <div className="copy-search"><span>Search backward:</span><b>build_</b></div>}
+      {copyState === 'search' && <div className="copy-search"><span>Search backward:</span><b>build_</b></div>}
+      {copyState === 'selection' && <OperationMarker>SELECTED</OperationMarker>}
+      {copyState === 'pasted' && <OperationMarker>PASTED BUFFER</OperationMarker>}
+      {copyState === 'copied' && <OperationMarker>COPIED TO BUFFER</OperationMarker>}
       <small>copy mode / [0/148]</small>
     </div>
   )
@@ -95,39 +217,57 @@ interface BlueprintDiagramProps {
 export function BlueprintDiagram({ layout, size = 'small', active = false, visual = {} }: BlueprintDiagramProps) {
   const base = layout === 'focus-left' || layout === 'focus-right' ? 'vertical' : layout
   const activeWindow = visual.activeWindow ?? 1
-  const title = base === 'windows' ? `work:${activeWindow}` : base === 'session-chooser' ? 'choose-tree' : 'work:0'
+  const sessionName = visual.sessionName ?? 'work'
+  const title = base === 'windows' ? `${sessionName}:${activeWindow}` : base === 'session-chooser' ? 'choose-tree' : base === 'shell' ? 'shell' : 'work:0'
+  const paneGridClass = [
+    'pane-grid',
+    `pane-grid--${base}`,
+    visual.paneState === 'resized' && visual.paneRatio === '65-35' ? 'pane-grid--resized' : '',
+  ].filter(Boolean).join(' ')
+
   return (
     <div className={`blueprint blueprint--${size} ${active ? 'blueprint--active' : ''}`} role="img" aria-label={accessibleLabel(layout, visual)} data-layout={layout}>
       <div className="terminal-bar"><span /><span /><span /><b>{title}</b></div>
-      <div className={`pane-grid pane-grid--${base}`}>
-        {base === 'detached' ? (
+      <div className={paneGridClass}>
+        {base === 'shell' ? (
+          <ShellTranscript visual={visual} />
+        ) : base === 'detached' ? (
           <div className="detached-mark"><span>SESSION RUNNING</span><strong>client detached</strong></div>
         ) : base === 'session-chooser' ? (
           <SessionChooser />
         ) : base === 'windows' ? (
           <WindowWorkspace visual={visual} />
         ) : base === 'copy' ? (
-          <HistoryWorkspace searching={visual.copyState === 'search'} />
+          <HistoryWorkspace copyState={visual.copyState} />
         ) : (
-          Array.from({ length: base === 'three-panes' ? 3 : base === 'vertical' || base === 'horizontal' ? 2 : 1 }, (_, index) => {
-            const paneNumber = base === 'single' ? (visual.activePane ?? 1) : index + 1
-            const focused = visual.activePane
-              ? paneNumber === visual.activePane
-              : layout === 'focus-left'
-                ? paneNumber === 1
-                : layout === 'focus-right'
-                  ? paneNumber === 2
-                  : paneNumber === (base === 'single' ? 1 : 2)
-            return (
-              <div className={`pane ${focused ? 'pane--focused' : ''}`} key={paneNumber}>
-                <span>$</span>
-                <small>pane {paneNumber}{focused ? ' / active' : ''}</small>
-                {visual.paneState === 'zoomed' && <div className="pane-state pane-state--zoom"><strong>ZOOMED</strong><span>pane {paneNumber} fills window</span></div>}
-                {visual.paneState === 'closed' && <div className="pane-state pane-state--closed"><strong>PANE 2 CLOSED</strong><span>pane 1 expanded</span></div>}
-                {visual.paneState === 'cycled' && focused && <div className="pane-cycle"><span>1</span><b>→ NEXT →</b><span>{paneNumber}</span></div>}
-              </div>
-            )
-          })
+          <>
+            {Array.from({ length: base === 'three-panes' ? 3 : base === 'vertical' || base === 'horizontal' ? 2 : 1 }, (_, index) => {
+              const paneNumber = base === 'single' ? (visual.activePane ?? 1) : index + 1
+              const focused = visual.activePane
+                ? paneNumber === visual.activePane
+                : layout === 'focus-left'
+                  ? paneNumber === 1
+                  : layout === 'focus-right'
+                    ? paneNumber === 2
+                    : paneNumber === (base === 'single' ? 1 : 2)
+              return (
+                <div className={`pane ${focused ? 'pane--focused' : ''}`} key={paneNumber}>
+                  <span>$</span>
+                  <small>pane {paneNumber}{focused ? ' / active' : ''}</small>
+                  {visual.paneState === 'numbered' && <b className="pane-number">{paneNumber}</b>}
+                  {visual.paneState === 'zoomed' && <div className="pane-state pane-state--zoom"><strong>ZOOMED</strong><span>pane {paneNumber} fills window</span></div>}
+                  {visual.paneState === 'closed' && <div className="pane-state pane-state--closed"><strong>PANE 2 CLOSED</strong><span>pane 1 expanded</span></div>}
+                  {visual.paneState === 'cycled' && focused && <div className="pane-cycle"><span>1</span><b>→ NEXT →</b><span>{paneNumber}</span></div>}
+                </div>
+              )
+            })}
+            {visual.paneState === 'last' && <OperationMarker>LAST PANE</OperationMarker>}
+            {visual.paneState === 'numbered' && <OperationMarker>SELECT PANE</OperationMarker>}
+            {visual.paneState === 'layout-cycled' && <OperationMarker>LAYOUT: TILED</OperationMarker>}
+            {visual.paneState === 'resized' && <OperationMarker>RESIZE → 65/35</OperationMarker>}
+            {visual.commandState && <CommandStatus state={visual.commandState} />}
+            {visual.overlayState === 'keys' && <WorkspaceOverlay kind="keys" />}
+          </>
         )}
       </div>
     </div>

@@ -106,19 +106,20 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .card-copy p { margin: 0; min-height: 44px; color: #596267; font-size: 13px; line-height: 1.55; }
 .card-link { margin-top: auto; padding-top: 16px; display: flex; justify-content: space-between; border-top: 1px solid #c7c1b5; color: #50585b; font: 700 9px var(--mono); text-transform: uppercase; }
 
-.blueprint { overflow: hidden; background: #081b26; border: 1px solid #496d74; color: var(--cyan); }
+.blueprint { min-width: 0; overflow: hidden; contain: layout paint; background: #081b26; border: 1px solid #496d74; color: var(--cyan); }
 .blueprint--small { height: 130px; }
 .blueprint--large { min-height: 260px; }
 .blueprint--active { box-shadow: inset 0 0 0 2px var(--orange), 0 0 34px rgba(255,107,53,.08); }
 .terminal-bar { height: 24px; padding: 0 8px; }
 .terminal-bar > span { width: 4px; height: 4px; }
-.pane-grid { position: relative; display: grid; min-height: calc(100% - 24px); background-image: linear-gradient(rgba(158,217,215,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(158,217,215,.06) 1px, transparent 1px); background-size: 20px 20px; }
+.pane-grid { position: relative; min-width: 0; display: grid; min-height: calc(100% - 24px); overflow: hidden; background-image: linear-gradient(rgba(158,217,215,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(158,217,215,.06) 1px, transparent 1px); background-size: 20px 20px; }
 .pane-grid--vertical { grid-template-columns: 1fr 1fr; }
+.pane-grid--vertical.pane-grid--resized { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); }
 .pane-grid--horizontal { grid-template-rows: 1fr 1fr; }
 .pane-grid--three-panes { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 .pane-grid--three-panes > .pane:first-child { grid-row: 1 / 3; }
 .pane-grid--windows { grid-template-rows: 1fr 28px; }
-.pane { position: relative; min-height: 52px; padding: 12px; border-right: 1px solid #496d74; border-bottom: 1px solid #496d74; }
+.pane { position: relative; min-width: 0; min-height: 52px; padding: 12px; overflow: hidden; border-right: 1px solid #496d74; border-bottom: 1px solid #496d74; }
 .pane:last-child { border: 0; }
 .pane--focused { box-shadow: inset 0 0 0 2px var(--orange); }
 .pane > span { font: 13px var(--mono); }
@@ -171,6 +172,34 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .detached-mark { display: grid; place-content: center; text-align: center; }
 .detached-mark span { color: var(--orange); font: 9px var(--mono); }
 .detached-mark strong { margin-top: 6px; color: var(--cyan); font: 14px var(--mono); }
+.shell-transcript { min-width: 0; display: grid; align-content: center; gap: 5px; padding: 12px 16px; overflow: hidden; color: #8fb1b5; font: 8px/1.2 var(--mono); }
+.shell-transcript > * { min-width: 0; overflow-wrap: anywhere; }
+.shell-transcript strong { color: var(--cyan); font-weight: 600; }
+.shell-transcript small { color: var(--yellow); font: inherit; }
+.shell-transcript i { position: absolute; right: 8px; bottom: 6px; color: #829b9f; font-style: normal; text-transform: uppercase; }
+.command-status { position: absolute; right: 8px; bottom: 8px; min-width: 104px; display: grid; gap: 3px; padding: 6px 8px; color: var(--ink); background: var(--orange); border: 1px solid var(--yellow); font: 700 6px var(--mono); text-align: left; }
+.command-status strong { letter-spacing: .08em; }
+.command-status span { color: var(--ink); font-weight: 600; }
+.command-status--prompt { right: 0; bottom: 0; left: 0; min-width: 0; grid-template-columns: auto 1fr; align-items: center; color: var(--paper); background: #102936; border: 0; border-top: 1px solid var(--orange); font-size: 8px; }
+.command-status--prompt span { color: var(--orange); }
+.command-status--prompt strong { color: var(--cyan); font-weight: 500; letter-spacing: 0; }
+.command-status--messages { top: 8px; bottom: auto; color: var(--cyan); background: #102936; border-color: #496d74; }
+.command-status--messages strong { color: var(--yellow); }
+.command-status--messages span { color: #8fb1b5; }
+.workspace-overlay { position: absolute; z-index: 2; inset: 8px 12%; min-width: 0; display: grid; align-content: center; gap: 4px; padding: 8px 10px; overflow: hidden; color: #8fb1b5; background: #102936; border: 1px solid var(--cyan); box-shadow: 4px 4px 0 var(--ink); font: 7px/1.2 var(--mono); }
+.workspace-overlay strong { padding-bottom: 4px; color: var(--yellow); border-bottom: 1px solid #496d74; letter-spacing: .08em; }
+.workspace-overlay b { color: var(--orange); font-weight: 700; }
+.workspace-overlay--tree, .workspace-overlay--find { inset: 8px 18% 34px; }
+.pane-number { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; display: grid; place-items: center; color: var(--ink); background: var(--yellow); border: 2px solid var(--cyan); font: 800 11px var(--mono); transform: translate(-50%, -50%); }
+.operation-marker { position: absolute; z-index: 3; top: 8px; right: 8px; max-width: calc(100% - 16px); display: grid; gap: 2px; padding: 5px 7px; overflow-wrap: anywhere; color: var(--ink); background: var(--orange); border: 1px solid var(--yellow); font: 800 6px/1.2 var(--mono); letter-spacing: .06em; text-align: center; }
+.operation-marker strong { color: var(--ink); font-size: 8px; }
+.operation-marker--notice { background: var(--yellow); border-color: var(--orange); }
+.terminal-selection { color: var(--ink); background: var(--orange); outline: 1px dashed var(--yellow); outline-offset: 1px; }
+.blueprint--large .shell-transcript { gap: 9px; padding: 20px 24px; font-size: 12px; }
+.blueprint--large .command-status { min-width: 160px; padding: 9px 12px; font-size: 9px; }
+.blueprint--large .workspace-overlay { gap: 7px; padding: 14px 18px; font-size: 10px; }
+.blueprint--large .pane-number { width: 36px; height: 36px; font-size: 16px; }
+.blueprint--large .operation-marker { padding: 8px 11px; font-size: 9px; }
 .key-sequence, .key-step { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 kbd { font-family: var(--mono); }
 .key-sequence kbd { min-width: 38px; min-height: 36px; display: inline-grid; place-items: center; padding: 0 9px; color: var(--paper); background: var(--ink); border: 1px solid #5a6a70; border-bottom-width: 3px; border-radius: 3px; font: 700 11px var(--mono); }
