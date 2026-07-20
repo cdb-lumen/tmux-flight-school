@@ -72,6 +72,14 @@ describe('Learn view', () => {
     expect(within(detail).getAllByText('tmux new -s work')).toHaveLength(1)
   })
 
+  it('normalizes repeated whitespace when searching exact commands', async () => {
+    const user = userEvent.setup()
+    render(<LearnView />)
+
+    await user.type(screen.getByRole('searchbox', { name: /search shortcuts/i }), 'tmux   new -s work')
+    expect(screen.getByRole('button', { name: 'Create a named session' })).toBeInTheDocument()
+  })
+
   it('searches and teaches the exact tmux prompt command', async () => {
     const user = userEvent.setup()
     render(<LearnView />)
@@ -83,6 +91,9 @@ describe('Learn view', () => {
       name: 'tmux prompt: C-b then : then type source-file ~/.tmux.conf then press Enter',
     })
     expect(instruction).toHaveTextContent(/tmux prompt.*C-b.*then.*:.*type source-file ~\/.tmux\.conf.*then press Enter/i)
+    expect(within(instruction).queryByLabelText('Keys: C-b then :')).not.toBeInTheDocument()
+    expect(within(instruction).getByText('source-file ~/.tmux.conf', { selector: 'code' })).toBeInTheDocument()
+    expect(within(instruction).getByText('Enter', { selector: 'kbd' })).toBeInTheDocument()
     expect(within(detail).getAllByText('source-file ~/.tmux.conf')).toHaveLength(1)
   })
 
@@ -99,7 +110,16 @@ describe('Learn view', () => {
     render(<LearnView />)
 
     const detail = await searchAndOpen(user, 'Close window', 'Close window')
-    expect(within(detail).getByRole('group', { name: 'Keys: C-b then & then y' })).toBeInTheDocument()
+    const instruction = within(detail).getByRole('group', { name: 'Keys: C-b then & then y' })
+    expect(within(detail).getAllByLabelText('Keys: C-b then & then y')).toHaveLength(1)
+    expect(within(instruction).getAllByText(/^(C-b|&|y)$/, { selector: 'kbd' })).toHaveLength(3)
+  })
+
+  it('keeps standalone key sequences accessible on catalog cards', () => {
+    render(<LearnView />)
+
+    const card = screen.getByRole('button', { name: 'Split left / right' })
+    expect(within(card).getByLabelText('Keys: C-b then %')).toBeInTheDocument()
   })
 
   it('shows Copy selection truthfully before and after with Enter as its input', async () => {

@@ -52,7 +52,7 @@ export interface Shortcut {
   description: string
   keys: string[]
   mnemonic: string
-  scenario?: Scenario
+  scenario: Scenario
   command?: string
 }
 

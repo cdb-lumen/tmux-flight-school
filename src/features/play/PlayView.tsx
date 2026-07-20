@@ -10,7 +10,7 @@ import { advanceScenarioInput, emptyTrainerInput, normalizeKey } from '../../dom
 import type { TrainerInputState } from '../../domain/trainer'
 import type { LayoutKind, Shortcut } from '../../domain/types'
 
-const playable = shortcuts.filter((shortcut) => shortcut.scenario)
+const playable = shortcuts
 const firstDrill = playable.find((shortcut) => shortcut.id === 'split-vertical')!
 
 type FeedbackStatus = 'idle' | 'wrong' | 'correct'
@@ -34,7 +34,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
   const [capturing, setCapturing] = useState(false)
   const [focused, setFocused] = useState(false)
   const [hinted, setHinted] = useState(false)
-  const [layout, setLayout] = useState<LayoutKind>(firstDrill.scenario!.before)
+  const [layout, setLayout] = useState<LayoutKind>(firstDrill.scenario.before)
   const captureRef = useRef<HTMLButtonElement>(null)
   const startedAt = useRef(Date.now())
 
@@ -68,7 +68,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     setFeedback('idle')
     setCapturing(keepCapture)
     if (clearHint) setHinted(false)
-    setLayout(next.scenario!.before)
+    setLayout(next.scenario.before)
     startedAt.current = Date.now()
     if (keepCapture) focusCapture()
   }
@@ -124,7 +124,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     }
 
     event.preventDefault()
-    const result = advanceScenarioInput(trainerInput, token, drill.scenario!.input)
+    const result = advanceScenarioInput(trainerInput, token, drill.scenario.input)
 
     if (result.status === 'wrong') {
       setFeedback('wrong')
@@ -136,7 +136,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
     if (result.status === 'correct') {
       setTrainerInput(result)
       setFeedback('correct')
-      setLayout(drill.scenario!.after)
+      setLayout(drill.scenario.after)
       save(true)
       focusCapture()
       return
@@ -154,7 +154,7 @@ export function PlayView({ repository, onProgress, active, onActiveChange, onRet
 
   const progress = repository.load()
   const currentRecord = progress.records[drill.id]
-  const scenario = drill.scenario!
+  const scenario = drill.scenario
   const input = scenario.input
   const visual = feedback === 'correct' ? scenario.afterVisual : scenario.beforeVisual
   const commandReady = input.kind === 'command'

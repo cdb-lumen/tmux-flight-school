@@ -16,7 +16,7 @@ function typeCommand(target: HTMLElement, text: string) {
 }
 
 function chooseNextDrill(target: HTMLElement, desiredId: string, currentId = 'split-vertical') {
-  const candidates = shortcuts.filter((shortcut) => shortcut.scenario && shortcut.id !== currentId)
+  const candidates = shortcuts.filter((shortcut) => shortcut.id !== currentId)
   const desired = candidates.find((shortcut) => shortcut.id === desiredId)
   if (!desired) throw new Error(`Unknown next drill ${desiredId}`)
   const records = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{"records":{}}').records as Record<string, PracticeRecord>
@@ -26,7 +26,7 @@ function chooseNextDrill(target: HTMLElement, desiredId: string, currentId = 'sp
   if (probe === undefined) throw new Error(`Unable to select next drill ${desiredId}`)
   vi.mocked(Math.random).mockReturnValue(probe)
   fireEvent.keyDown(target, { key: 'Enter' })
-  expect(screen.getByRole('heading', { name: desired.scenario!.prompt })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: desired.scenario.prompt })).toBeInTheDocument()
 }
 
 function completeSplit(target: HTMLElement) {
